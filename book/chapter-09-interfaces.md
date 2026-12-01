@@ -126,7 +126,91 @@ After that, you can use **`==`**, **`!=`**, **`<`**, **`<=`**, **`>`**, **`>=`**
 
 ---
 
-## 5. Calling interface methods
+## 5. Defining your own interfaces
+
+You are not limited to the standard interfaces. Use the `interface` keyword to define a contract for any set of operations you need.
+
+**Syntax:**
+
+```first
+interface InterfaceName<T> {
+    methodName: function(T) -> ReturnType;
+    anotherMethod: function(T, OtherType) -> ReturnType;
+}
+```
+
+**Example — a `Printable` interface:**
+
+```first
+interface Printable<T> {
+    display: function(T) -> String;
+}
+```
+
+Now implement it for your types:
+
+```first
+type Color = Red | Green | Blue;
+
+implementation Printable<Color> {
+    display = function(c: Color) -> String {
+        return match c {
+            Red   => "red",
+            Green => "green",
+            Blue  => "blue",
+        };
+    };
+}
+```
+
+**Use it as a constraint in a generic function** with `T : InterfaceName`:
+
+```first
+function print<T : Printable>(value: T) -> Unit {
+    println(display(value));
+}
+
+// Works for any type that implements Printable:
+print(Red);    // "red"
+print(Green);  // "green"
+```
+
+**Multiple constraints** are separated by `&`:
+
+```first
+function showAndCompare<T : Printable & Ord>(a: T, b: T) -> String {
+    let order = if (a < b) { "before" } else { "after" };
+    return display(a) ++ " comes " ++ order ++ " " ++ display(b);
+}
+```
+
+**Multiple methods in one interface:**
+
+```first
+interface Container<C> {
+    empty:  function() -> C;
+    insert: function(C, Int) -> C;
+    size:   function(C) -> Int;
+}
+
+type Stack = Stack(Array<Int>);
+
+implementation Container<Stack> {
+    empty  = function() -> Stack { return Stack([]); };
+    insert = function(s: Stack, x: Int) -> Stack {
+        let Stack(arr) = s;
+        return Stack(arrayInsertAt(arr, 0, x));
+    };
+    size   = function(s: Stack) -> Int {
+        let Stack(arr) = s;
+        return arrayLength(arr);
+    };
+}
+```
+
+---
+
+## 6. Calling interface methods
 
 Once a type implements an interface (built-in, derived, or custom), you call the method by name or via the operators:
 
@@ -149,7 +233,7 @@ println(toString(p > r));    // true — p > r (lexicographic)
 
 ---
 
-## 6. Summary
+## 7. Summary
 
 | Topic | Summary |
 |-------|---------|
@@ -157,6 +241,8 @@ println(toString(p > r));    // true — p > r (lexicographic)
 | **Standard interfaces** | ToString (toString), Eq (eq), Ord (compare). Built-in for Int, Float, Bool, String (and Unit for ToString). |
 | **Derive** | `derive(ToString) type Point = { ... };` — compiler generates ToString for record types. |
 | **Custom implementation** | `implementation Eq<Point> { eq = pointEq; }` — you supply the function. |
+| **Defining interfaces** | `interface Name<T> { method: function(T) -> R; }` — declare your own contract. |
+| **Constraints** | `function f<T : Name>(x: T)` — require `T` implements `Name`; use `&` for multiple. |
 | **Calling** | `toString(x)` or `x.toString()`; `==`, `!=`, `<`, `<=`, `>`, `>=` use your implementation when defined. |
 
 ---
