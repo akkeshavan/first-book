@@ -1,0 +1,67 @@
+// =============================================================================
+// Chapter 22: Type Classes in Proofs
+// =============================================================================
+// Demonstrates class/instance and [Constraint] syntax for writing theorems
+// that are generic over any type satisfying a class constraint.
+// =============================================================================
+
+import * "Prelude";
+
+// ── Define a class ────────────────────────────────────────────────────────────
+
+// A class declaring that a type has a zero element and an add operation
+class AddZero<A> {
+    zero: A;
+    add:  function(A, A) -> A;
+}
+
+// ── Instances ─────────────────────────────────────────────────────────────────
+
+instance AddZero<Int> {
+    zero = 0;
+    add  = function(a: Int, b: Int) -> Int { return a + b; };
+}
+
+instance AddZero<Float> {
+    zero = 0.0;
+    add  = function(a: Float, b: Float) -> Float { return a + b; };
+}
+
+// ── Generic theorem using the class ───────────────────────────────────────────
+
+// For any type A with AddZero, adding zero on the right gives back the same value.
+// The [AddZero<A>] syntax injects the instance as an implicit argument.
+theorem add_zero_right<A>[AddZero<A>](x: A) -> Eq(add(x, zero), x) by {
+    simp [AddZero.add, AddZero.zero];
+}
+
+// ── Class inheritance ─────────────────────────────────────────────────────────
+
+class Semigroup<A> {
+    combine: function(A, A) -> A;
+}
+
+class Monoid<A> extends Semigroup<A> {
+    mempty: A;
+}
+
+instance Semigroup<Int> {
+    combine = function(a: Int, b: Int) -> Int { return a + b; };
+}
+
+instance Monoid<Int> {
+    mempty = 0;
+}
+
+// Generic function using Monoid — works for any monoid
+function mconcat<A>[Monoid<A>](xs: Array<A>) -> A {
+    return arrayFoldLeft(xs, mempty, combine);
+}
+
+interaction main() -> Unit {
+    // mconcat works for Int (via the Monoid<Int> instance)
+    let nums = [1, 2, 3, 4, 5];
+    println("mconcat [1..5] = " ++ toString(mconcat(nums)));
+    println("Type classes in proofs: compiled OK");
+    println("add_zero_right proved generically over [AddZero<A>]");
+}

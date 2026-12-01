@@ -1,0 +1,59 @@
+// =============================================================================
+// Chapter 19: Proving Your Programs
+// =============================================================================
+// Proves properties directly about functions defined in the same file.
+// The key idea: theorem and function live side by side; proofs are erased
+// at compile time so there is zero runtime cost.
+// =============================================================================
+
+import * "Prelude";
+
+// ── The program ───────────────────────────────────────────────────────────────
+
+function double(n: Int) -> Int {
+    return n * 2;
+}
+
+function square(n: Int) -> Int {
+    return n * n;
+}
+
+function abs_val(n: Int) -> Int {
+    return if (n >= 0) { n } else { -n };
+}
+
+// ── Proofs about the program ──────────────────────────────────────────────────
+
+// double is the same as adding n to itself
+theorem double_eq_add(n: Int) -> Eq(double(n), n + n) by {
+    ring;
+}
+
+// double distributes over addition
+theorem double_add(a: Int, b: Int) -> Eq(double(a + b), double(a) + double(b)) by {
+    ring;
+}
+
+// square is non-negative
+theorem square_nonneg(n: Int) -> square(n) >= 0 by {
+    linarith [mul_self_nonneg n];
+}
+
+// |n| >= 0 always
+theorem abs_nonneg(n: Int) -> abs_val(n) >= 0 by {
+    cases (n >= 0);
+    case true  => { simp [abs_val]; omega; };
+    case false => { simp [abs_val]; omega; };
+}
+
+// double is monotone: a <= b → double(a) <= double(b)
+theorem double_mono(a: Int, b: Int, h: a <= b) -> double(a) <= double(b) by {
+    linarith;
+}
+
+interaction main() -> Unit {
+    println("double(5) = "  ++ toString(double(5)));
+    println("square(4) = "  ++ toString(square(4)));
+    println("abs_val(-7) = " ++ toString(abs_val(-7)));
+    println("Proofs: double_eq_add, double_add, square_nonneg, abs_nonneg, double_mono — all proved");
+}

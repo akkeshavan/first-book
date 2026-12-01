@@ -1,0 +1,56 @@
+// =============================================================================
+// Chapter 21: The Math Standard Library
+// =============================================================================
+// Demonstrates Nat, Int, Bool operations and theorems from the math stdlib.
+// =============================================================================
+
+import * "Prelude";
+import * "Nat";
+import * "Int";
+
+// ── Nat ───────────────────────────────────────────────────────────────────────
+
+function natExample() -> Unit {
+    let a: Nat = 5;
+    let b: Nat = 3;
+    println("Nat: " ++ toString(a) ++ " + " ++ toString(b) ++ " = " ++ toString(a + b));
+    println("Nat: " ++ toString(a) ++ " * " ++ toString(b) ++ " = " ++ toString(a * b));
+}
+
+// A theorem using Nat from the stdlib
+theorem nat_add_comm(m: Nat, n: Nat) -> Eq(m + n, n + m) by {
+    induction m;
+    case Zero    => { simp [Nat.add_zero, Nat.zero_add]; };
+    case Succ(k) => { rw [Nat.succ_add, Nat.add_succ, ih]; };
+}
+
+// ── Int ───────────────────────────────────────────────────────────────────────
+
+function intExample() -> Unit {
+    let x: Int = -7;
+    let y: Int = 4;
+    println("Int: " ++ toString(x) ++ " + " ++ toString(y) ++ " = " ++ toString(x + y));
+    println("Int: abs(" ++ toString(x) ++ ") = " ++ toString(Int.abs(x)));
+    println("Int: gcd(12, 8) = " ++ toString(Int.gcd(12, 8)));
+    println("Int: lcm(4, 6) = " ++ toString(Int.lcm(4, 6)));
+}
+
+theorem int_abs_nonneg(n: Int) -> Int.abs(n) >= 0 by {
+    linarith [Int.abs_nonneg n];
+}
+
+// ── Bool ─────────────────────────────────────────────────────────────────────
+
+theorem bool_and_comm(p: Bool, q: Bool) -> Eq(p && q, q && p) by {
+    cases p; cases q; refl; refl; refl; refl;
+}
+
+theorem bool_or_idem(p: Bool) -> Eq(p || p, p) by {
+    cases p; refl; refl;
+}
+
+interaction main() -> Unit {
+    natExample();
+    intExample();
+    println("Theorems: nat_add_comm, int_abs_nonneg, bool_and_comm, bool_or_idem — all proved");
+}

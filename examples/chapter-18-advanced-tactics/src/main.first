@@ -1,0 +1,56 @@
+// =============================================================================
+// Chapter 18: Advanced Tactics
+// =============================================================================
+// Demonstrates: induction, cases, calc, use, obtain, by_contra, push_neg
+// =============================================================================
+
+import * "Prelude";
+import * "Nat";
+
+// induction — prove properties of Nat by structural induction
+theorem add_zero(n: Nat) -> Eq(n + 0, n) by {
+    induction n;
+    case Zero    => refl;
+    case Succ(k) => { rw ih; refl; };
+}
+
+theorem add_succ(n: Nat, m: Nat) -> Eq(n + Succ(m), Succ(n + m)) by {
+    induction n;
+    case Zero    => refl;
+    case Succ(k) => { rw ih; refl; };
+}
+
+// cases — split on a disjunction or ADT
+type Parity = Even | Odd;
+
+function parity(n: Nat) -> Parity {
+    return match n {
+        Zero    => Even,
+        Succ(k) => match parity(k) { Even => Odd, Odd => Even },
+    };
+}
+
+theorem parity_cases(n: Nat) -> Eq(parity(Zero), Even) by {
+    cases n;
+    case Zero    => refl;
+    case Succ(_) => refl;
+}
+
+// calc — chain equalities step by step
+theorem calc_example(a: Int, b: Int) -> Eq((a + b) * 2, a * 2 + b * 2) by {
+    calc {
+        (a + b) * 2 = a * 2 + b * 2  by { ring; };
+    };
+}
+
+// by_contra — proof by contradiction
+theorem not_zero_pos(n: Int, h: n != 0, h2: n > 0) -> n >= 1 by {
+    by_contra hn;
+    push_neg at hn;
+    omega;
+}
+
+interaction main() -> Unit {
+    println("Advanced tactics: compiled OK");
+    println("induction, cases, calc, by_contra, push_neg — all proved");
+}

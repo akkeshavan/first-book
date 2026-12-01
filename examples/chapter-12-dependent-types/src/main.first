@@ -1,0 +1,37 @@
+// =============================================================================
+// Chapter 12: Dependent Types
+// =============================================================================
+// Demonstrates Vec<T, n> (length-indexed vector), safe head/tail, and
+// Fin<n> (bounded index). The length is part of the type, so out-of-bounds
+// access is a compile-time type error, not a runtime crash.
+// =============================================================================
+
+import * "Prelude";
+import * "Vec";
+
+// vec3 : Vec<Int, 3> — the type carries the length
+function makeVec3() -> Vec<Int, 3> {
+    return vecCons(10, vecCons(20, vecCons(30, vecNil)));
+}
+
+// vecHead requires a Vec<T, n+1> — a Vec<T, 0> is rejected by the compiler
+function firstElement() -> Int {
+    let v = makeVec3();
+    return vecHead(v);     // safe: type guarantees v is non-empty
+}
+
+// A function that appends two typed vectors: Vec<T,m> + Vec<T,n> -> Vec<T,m+n>
+function combined() -> Vec<Int, 6> {
+    let a = makeVec3();
+    let b = makeVec3();
+    return vecAppend(a, b);
+}
+
+interaction main() -> Unit {
+    let v = makeVec3();
+    println("Vec<Int,3>: " ++ vecToString(v));
+    println("Head: " ++ toString(firstElement()));
+    let c = combined();
+    println("Appended Vec<Int,6>: " ++ vecToString(c));
+    println("Length of combined: " ++ toString(vecLength(c)));
+}

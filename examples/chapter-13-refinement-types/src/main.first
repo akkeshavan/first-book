@@ -1,0 +1,50 @@
+// =============================================================================
+// Chapter 13: Refinement Types
+// =============================================================================
+// Demonstrates {x: T | predicate} refinement types. The compiler (via Z3)
+// checks at every call site that the argument satisfies the predicate.
+// =============================================================================
+
+import * "Prelude";
+
+// safeDivide: b must be non-zero — checked at every call site
+function safeDivide(a: Float, b: {x: Float | x != 0.0}) -> Float {
+    return a / b;
+}
+
+// clamp: lo must be <= hi
+function clamp(v: Float, lo: Float, hi: {x: Float | x >= lo}) -> Float {
+    return if (v < lo) { lo } else if (v > hi) { hi } else { v };
+}
+
+// NonNeg: non-negative integer
+type NonNeg = {n: Int | n >= 0};
+
+function factorial(n: NonNeg) -> Int {
+    return if (n == 0) { 1 } else { n * factorial(n - 1) };
+}
+
+// BoundedIndex: index valid for an array of length len
+function safeGet(arr: Array<Int>, i: {k: Int | k >= 0 && k < arrayLength(arr)}) -> Int {
+    return arr[i];
+}
+
+interaction main() -> Unit {
+    // safeDivide — compiler accepts 2.0 (non-zero), would reject 0.0
+    println("10.0 / 2.0 = " ++ toString(safeDivide(10.0, 2.0)));
+    println("7.0  / 3.5 = " ++ toString(safeDivide(7.0, 3.5)));
+
+    // clamp
+    println("clamp(5.0, 0.0, 10.0) = " ++ toString(clamp(5.0, 0.0, 10.0)));
+    println("clamp(-1.0, 0.0, 10.0) = " ++ toString(clamp(-1.0, 0.0, 10.0)));
+    println("clamp(99.0, 0.0, 10.0) = " ++ toString(clamp(99.0, 0.0, 10.0)));
+
+    // factorial with NonNeg — compiler rejects negative literals
+    println("factorial(5) = " ++ toString(factorial(5)));
+    println("factorial(0) = " ++ toString(factorial(0)));
+
+    // safeGet — compiler checks index is in bounds
+    let arr = [10, 20, 30, 40, 50];
+    println("arr[2] = " ++ toString(safeGet(arr, 2)));
+    println("arr[4] = " ++ toString(safeGet(arr, 4)));
+}

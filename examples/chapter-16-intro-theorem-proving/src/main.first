@@ -1,0 +1,37 @@
+// =============================================================================
+// Chapter 16: Introduction to Theorem Proving
+// =============================================================================
+// Demonstrates the basics of theorem proving in First.
+// Proofs are erased at compile time — the interaction main() just shows
+// that the theorems compiled successfully.
+// =============================================================================
+
+import * "Prelude";
+
+// refl: x = x is always true
+theorem refl_int(n: Int) -> Eq(n, n) by {
+    refl;
+}
+
+// A simple propositional proof: True is provable
+theorem true_holds() -> Eq(true, true) by {
+    refl;
+}
+
+// Eq is symmetric: if a = b then b = a
+theorem eq_symm(a: Int, b: Int, h: Eq(a, b)) -> Eq(b, a) by {
+    rw h;
+    refl;
+}
+
+// Two equal values satisfy the same property
+theorem eq_subst(a: Int, b: Int, h: Eq(a, b)) -> Eq(a + 1, b + 1) by {
+    rw h;
+    refl;
+}
+
+interaction main() -> Unit {
+    // Proofs are erased — this just confirms the module compiled
+    println("Theorem proving: compiled OK");
+    println("refl_int, true_holds, eq_symm, eq_subst — all proved");
+}

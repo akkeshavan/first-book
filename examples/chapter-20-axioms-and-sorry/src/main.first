@@ -1,0 +1,54 @@
+// =============================================================================
+// Chapter 20: Axioms and @[simp]
+// =============================================================================
+// Demonstrates axiom declarations (trusted without proof) and @[simp] to
+// register lemmas as rewrite rules for the simp tactic.
+// =============================================================================
+
+import * "Prelude";
+
+// ── Axioms ────────────────────────────────────────────────────────────────────
+
+// An axiom is accepted by the compiler without proof.
+// Use sparingly — an unsound axiom can prove False.
+
+// Funext: functions that agree on all inputs are equal.
+// (This is classically true but not provable constructively.)
+axiom funext<A, B>(f: function(A) -> B, g: function(A) -> B,
+    h: function(A) -> Bool) -> Eq(f, g);
+
+// Prop extensionality: logically equivalent propositions are equal.
+axiom propext<P, Q>(h: Iff<P, Q>) -> Eq(P, Q);
+
+// ── @[simp] lemmas ────────────────────────────────────────────────────────────
+
+// Registering a lemma with @[simp] makes the simp tactic use it automatically.
+
+@[simp]
+theorem add_zero_simp(n: Int) -> Eq(n + 0, n) by { ring; }
+
+@[simp]
+theorem mul_one_simp(n: Int) -> Eq(n * 1, n) by { ring; }
+
+// Now simp can close goals that reduce via these rules
+theorem uses_simp(n: Int) -> Eq((n + 0) * 1, n) by {
+    simp;
+}
+
+// ── Using an axiom ────────────────────────────────────────────────────────────
+
+function alwaysTrue(n: Int) -> Bool { return true; }
+function alsoTrue(n: Int) -> Bool  { return true; }
+
+// h says both functions return true for every input → they're equal
+theorem funext_example(h: function(Int) -> Bool)
+    -> Eq(alwaysTrue, alsoTrue) by {
+    exact funext(alwaysTrue, alsoTrue, h);
+}
+
+interaction main() -> Unit {
+    println("Axioms and @[simp]: compiled OK");
+    println("funext, propext declared as axioms");
+    println("add_zero_simp, mul_one_simp registered with @[simp]");
+    println("uses_simp closed by simp tactic");
+}

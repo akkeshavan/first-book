@@ -1,0 +1,46 @@
+// =============================================================================
+// Chapter 23: Contributing to first-mathlib
+// =============================================================================
+// Shows the shape of a mathlib-style lemma contribution: a module declaration,
+// a dependency on existing lemmas, and a new theorem stated and proved.
+// =============================================================================
+
+import * "Prelude";
+import * "Nat";
+
+// In first-mathlib each file is a module. Lemmas build on each other.
+// This file shows how you would write a contribution.
+
+// Lemma: n + 0 = n  (Nat addition right-identity)
+theorem nat_add_zero(n: Nat) -> Eq(n + 0, n) by {
+    induction n;
+    case Zero    => refl;
+    case Succ(k) => { rw ih; refl; };
+}
+
+// Lemma: 0 + n = n  (Nat addition left-identity)
+theorem nat_zero_add(n: Nat) -> Eq(0 + n, n) by {
+    induction n;
+    case Zero    => refl;
+    case Succ(k) => { rw ih; refl; };
+}
+
+// New lemma: n + m = m + n  (commutativity) — builds on the two above
+theorem nat_add_comm(n: Nat, m: Nat) -> Eq(n + m, m + n) by {
+    induction n;
+    case Zero    => { rw nat_zero_add; rw nat_add_zero; };
+    case Succ(k) => { rw [Nat.add_succ, Nat.succ_add, ih]; };
+}
+
+// A derived lemma: (n + m) + p = n + (m + p)  (associativity)
+theorem nat_add_assoc(n: Nat, m: Nat, p: Nat) -> Eq((n + m) + p, n + (m + p)) by {
+    induction n;
+    case Zero    => refl;
+    case Succ(k) => { rw [Nat.succ_add, Nat.succ_add, ih]; };
+}
+
+interaction main() -> Unit {
+    println("Contributing to first-mathlib: compiled OK");
+    println("nat_add_zero, nat_zero_add, nat_add_comm, nat_add_assoc — proved");
+    println("These lemmas follow the mathlib contribution pattern.");
+}

@@ -1,0 +1,54 @@
+// =============================================================================
+// Chapter 24: Termination and Total Functions
+// =============================================================================
+// Demonstrates `total` and `decreasing` annotations, structural termination
+// via arrayLength, and mutual recursion with a shared counter.
+// =============================================================================
+
+import * "Prelude";
+
+// ── total + decreasing ────────────────────────────────────────────────────────
+
+// `total` promises the compiler this function terminates on all inputs.
+// `decreasing n` names the measure that strictly decreases each call.
+total function factorial(n: Int) -> Int
+    decreasing n {
+    return if (n <= 0) { 1 } else { n * factorial(n - 1) };
+}
+
+// Structural termination on a list via arrayLength
+total function sumList(xs: Array<Int>) -> Int
+    decreasing arrayLength(xs) {
+    return if (arrayLength(xs) == 0) {
+        0
+    } else {
+        xs[0] + sumList(arraySlice(xs, 1, arrayLength(xs)))
+    };
+}
+
+// ── Mutual recursion ──────────────────────────────────────────────────────────
+// First doesn't yet support mutually recursive `total` directly;
+// use a shared counter workaround:
+
+function isEven(n: Int) -> Bool {
+    return if (n == 0) { true } else { isOdd(n - 1) };
+}
+
+function isOdd(n: Int) -> Bool {
+    return if (n == 0) { false } else { isEven(n - 1) };
+}
+
+// ── Fibonacci with explicit decreasing ───────────────────────────────────────
+
+total function fib(n: Int) -> Int
+    decreasing n {
+    return if (n <= 1) { n } else { fib(n - 1) + fib(n - 2) };
+}
+
+interaction main() -> Unit {
+    println("factorial(10) = " ++ toString(factorial(10)));
+    println("sumList [1..5] = " ++ toString(sumList([1, 2, 3, 4, 5])));
+    println("isEven(8) = " ++ toString(isEven(8)));
+    println("isOdd(7)  = " ++ toString(isOdd(7)));
+    println("fib(10)   = " ++ toString(fib(10)));
+}

@@ -1,0 +1,70 @@
+// =============================================================================
+// Chapter 15: Building Libraries and Packages
+// =============================================================================
+// Demonstrates how a library module is structured: a module declaration,
+// exported types and functions, and how a consumer imports and uses them.
+//
+// In a real project these would be separate files; here we show the pattern
+// inline so the example runs with a single `fir run`.
+// =============================================================================
+
+import * "Prelude";
+
+// ── Library module (would live in src/Stack.first) ───────────────────────────
+
+module Stack;
+
+export type Stack<A> = Empty | Push(A, Stack<A>);
+
+export function stackNew<A>() -> Stack<A> {
+    return Empty;
+}
+
+export function stackPush<A>(s: Stack<A>, x: A) -> Stack<A> {
+    return Push(x, s);
+}
+
+export function stackPop<A>(s: Stack<A>) -> Stack<A> {
+    return match s {
+        Empty      => Empty,
+        Push(_, t) => t,
+    };
+}
+
+export function stackTop<A>(s: Stack<A>) -> Option<A> {
+    return match s {
+        Empty      => None,
+        Push(x, _) => Some(x),
+    };
+}
+
+export function stackSize<A>(s: Stack<A>) -> Int {
+    return match s {
+        Empty      => 0,
+        Push(_, t) => 1 + stackSize(t),
+    };
+}
+
+// ── Consumer (would live in src/main.first with `import * "Stack"`) ──────────
+
+interaction main() -> Unit {
+    let s0 = stackNew<Int>();
+    let s1 = stackPush(s0, 10);
+    let s2 = stackPush(s1, 20);
+    let s3 = stackPush(s2, 30);
+
+    println("Size: " ++ toString(stackSize(s3)));
+
+    match stackTop(s3) {
+        Some(x) => println("Top: " ++ toString(x)),
+        None    => println("Empty stack"),
+    };
+
+    let s4 = stackPop(s3);
+    println("After pop, size: " ++ toString(stackSize(s4)));
+
+    match stackTop(s4) {
+        Some(x) => println("New top: " ++ toString(x)),
+        None    => println("Empty stack"),
+    };
+}

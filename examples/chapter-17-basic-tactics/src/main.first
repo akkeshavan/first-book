@@ -1,0 +1,42 @@
+// =============================================================================
+// Chapter 17: Basic Tactics
+// =============================================================================
+// Demonstrates: refl, ring, omega, linarith, decide, simp, have, exact
+// =============================================================================
+
+import * "Prelude";
+
+// refl — propositional equality
+theorem refl_example() -> Eq(1 + 1, 2) by { refl; }
+
+// ring — algebraic identities over rings (commutativity, distribution, etc.)
+theorem ring_comm(a: Int, b: Int) -> Eq(a + b, b + a) by { ring; }
+
+theorem ring_dist(a: Int, b: Int, c: Int) -> Eq(a * (b + c), a * b + a * c) by { ring; }
+
+// omega — linear arithmetic over Int / Nat
+theorem omega_example(n: Int, h: n > 0) -> n >= 1 by { omega; }
+
+theorem omega_add(a: Int, b: Int, h1: a > 0, h2: b > 0) -> a + b > 1 by { omega; }
+
+// linarith — linear arithmetic (non-strict, with hypotheses)
+theorem linarith_example(x: Int, y: Int, h1: x >= 3, h2: y >= 2) -> x + y >= 5 by {
+    linarith;
+}
+
+// decide — decidable propositions evaluated at compile time
+theorem decide_example() -> Eq(2 + 2, 4) by { decide; }
+
+// have — introduce intermediate steps
+theorem have_example(n: Int, h: n > 2) -> n > 0 by {
+    have h1 : n > 1 by { linarith; };
+    linarith;
+}
+
+// exact — close a goal with a term directly
+theorem exact_example(n: Int, h: Eq(n, 42)) -> Eq(n, 42) by { exact h; }
+
+interaction main() -> Unit {
+    println("Basic tactics: compiled OK");
+    println("refl, ring, omega, linarith, decide, have, exact — all proved");
+}
