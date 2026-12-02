@@ -210,7 +210,13 @@ Publishing means pushing to a public git repository that others can depend on.
 }
 ```
 
-There is no central registry (like crates.io or npm) yet — the git URL is the address.
+The official package registry is at `github.com/akkeshavan/first-packages`. Install any listed package by name:
+
+```
+fir install first-sqlite
+```
+
+This clones the registry, adds the package as a local dep, and updates `fir.json` automatically. You can still use a git URL directly when a package lives elsewhere.
 
 ---
 
@@ -269,10 +275,40 @@ Part II of this book covers how to use first-mathlib for theorem proving, and Ch
 - `fir.json` — declare project name, type, and dependencies
 - `first.lock` — pin exact commits; always commit this file
 - `fir install` — clone/cache all deps, write lib-path config
+- `fir install <name>` — install a named package from the registry
 - `fir build` — compile; `fir run` for executables
+- `fir publish` — bundle a `.fpkg` archive for distribution
 - `export` controls public API; unexported names are private
 - Proof libraries export theorems alongside functions
 - **first-mathlib** — the community maths library
+
+## FFI packages (C interoperability)
+
+Packages can wrap C libraries by declaring `linkLibs` and `cSources` in `fir.json`:
+
+```json
+{
+  "name": "first-sqlite",
+  "version": "0.1.0",
+  "main": "src/SQLite.first",
+  "linkLibs": ["sqlite3"],
+  "cSources": ["c/first_sqlite.c"],
+  "dependencies": {}
+}
+```
+
+`cSources` lists C files that `fir build` compiles into `.o` objects before linking. `linkLibs` adds `-l<lib>` to the final linker command. Bodyless interactions in First become `declare external` LLVM calls that resolve to C symbol names at link time:
+
+```first
+// No body = extern declaration; name must match the C function exactly.
+interaction sqliteOpen(path: String) -> Int;
+```
+
+You can also use `firstc` flags directly for ad-hoc C integration:
+
+```
+firstc main.first --link-obj wrapper.o --link-lib sqlite3 -o myapp
+```
 
 ## Community packages
 
@@ -291,8 +327,9 @@ The official package index (`packages.json`) lists packages you can add to any p
 | **first-base64** | RFC 4648 Base64 encode/decode |
 | **first-hash** | SHA-256, djb2 and sdbm hash functions |
 | **first-log** | Structured logging with Debug/Info/Warn/Error levels |
+| **first-sqlite** | SQLite3 bindings — open, query, exec, close (FFI package) |
 
-Add any of these by adding them to your `fir.json` `dependencies` block and running `fir install`.
+Install any package by name: `fir install first-sqlite`
 
 ---
 
