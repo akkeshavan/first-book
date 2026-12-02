@@ -428,43 +428,55 @@ You can constrain a type parameter by multiple interfaces (syntax may allow **T 
 
 So **Option** has kind **\* → \***: you apply it to **Int** to get **Option&lt;Int&gt;** (kind **\***).
 
-### 10.2 Declaring a higher-kinded parameter: F<_>
+### 10.2 Built-in HKT interfaces in Prelude
 
-First uses **Scala-like** syntax: **`F<_>`** means “F is a type constructor of one argument”:
+First ships three higher-kinded interfaces in Prelude. All three are available after
+`import * “Prelude”` with no extra setup:
+
+| Interface | Signature (key method) | Option implementation |
+|-----------|------------------------|-----------------------|
+| `Functor<F<_>>` | `map: (F<A>, A→B) → F<B>` | `opt.map(f)` → `optionMap` |
+| `Applicative<F<_>>` | `ap: (F<A→B>, F<A>) → F<B>` | `optionAp(optF, opt)` |
+| `Monad<M<_>>` | `bind: (M<A>, A→M<B>) → M<B>` | `opt.bind(f)` → `optionBind` |
 
 ```first
-import * "Prelude";
+let o: Option<Int> = Some(21);
+let doubled  = o.map(function(x: Int) -> Int { return x * 2; });  // Some(42)
+let chained  = o.bind(function(x: Int) -> Option<Int> { return Some(x - 1); }); // Some(20)
+```
 
-interface Functor<F<_>> {
-    map: forall A B. function(F<A>, function(A) -> B) -> F<B>;
+### 10.3 Declaring a higher-kinded parameter: F<_>
+
+First uses **Scala-like** syntax: **`F<_>`** means “F is a type constructor of one argument”.
+You can define your own HKT interfaces using the same syntax:
+
+```first
+interface Contravariant<F<_>> {
+    contramap: function(F<B>, function(A) -> B) -> F<A>;
 }
 ```
 
-- **F&lt;_&gt;** says: **F** has kind **\* → \***.
-- **map** takes **F&lt;A&gt;** and **A → B**, and returns **F&lt;B&gt;**.
-- So the **type** of **map** is expressed in terms of **F**, **A**, and **B** — that is type-level programming.
-
-### 10.3 Implementing Functor for Option
+### 10.4 Implementing Functor for a custom type
 
 ```first
-function optionMap<A, B>(opt: Option<A>, f: function(A) -> B) -> Option<B> {
-    return match opt {
-        None => none(),
-        Some(x) => some(f(x))
-    };
+type Box<T> = Boxed(T);
+
+function boxMap<A, B>(box: Box<A>, f: function(A) -> B) -> Box<B> {
+    return match box { Boxed(x) => Boxed(f(x)) };
 }
 
-implementation Functor<Option> {
-    map = optionMap;
+implementation Functor<Box> {
+    map = boxMap;
 }
 ```
 
-**implementation Functor&lt;Option&gt;** ties the **Option** type constructor to the **Functor** interface. After that, **Option&lt;T&gt;** can use **.map(f)** (or **map(opt, f)**) wherever the compiler can find this implementation.
+After this, `Box<T>` supports `.map(f)` via the same HKT dispatch that Option uses.
 
-### 10.4 Type-level summary
+### 10.5 Type-level summary
 
 - **Constrained generics** (**T : Eq**) — restrict **T** to types that support certain operations.
-- **Higher-kinded parameters** (**F&lt;_&gt;**) — abstract over type constructors so that interfaces like **Functor** can be defined once and implemented for **Option**, **List**, etc.
+- **Higher-kinded parameters** (**F&lt;_&gt;**) — abstract over type constructors so that interfaces like **Functor** can be defined once and implemented for **Option**, user types, etc.
+- **Result&lt;T,E&gt;** — 2-param type constructor; use `mapResult`/`andThen` directly (HKT dispatch requires partial type application, not yet supported).
 
 Both mechanisms work at the **type level**: they govern which types are valid and how they can be used, without runtime overhead.
 

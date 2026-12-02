@@ -69,15 +69,20 @@ So: “inside **some(5)**, apply **x → x + 100**,” giving **some(105)**. If 
 
 ---
 
-## 6. Minimal then, bind, and fmap
+## 6. Prelude provides bind and fmap for Option
 
-The example project defines minimal **then**, **bind**, and **fmap** so that the desugared operator calls resolve. It uses **Option** from Prelude (via **import \* "Prelude"**).
+Since Prelude now ships `Functor<Option>`, `Applicative<Option>`, and `Monad<Option>`, you no
+longer need to define `bind` or `fmap` by hand for `Option`. The helpers `optionBind` and
+`optionMap` are in scope after `import * "Prelude"`.
 
-- **then(a: Unit, b: Unit) → Unit** — run **a** then **b**; for **Unit** we just sequence and return.
-- **bind(m, f)** — for **Option&lt;A&gt;** and **function(A) → Option&lt;B&gt;**; pattern-match on **m**, if **Some(x)** return **f(x)**, else **none()**.
-- **fmap(f, m)** — for **function(A) → B** and **Option&lt;A&gt;**; pattern-match on **m**, if **Some(x)** return **some(f(x))**, else **none()**.
+- **`optionBind(m, f)`** — Monad bind for `Option<A>`: if `Some(x)`, return `f(x)`; if `None`, return `None`.
+- **`optionMap(opt, f)`** — Functor map for `Option<A>`: applies `f` to the inner value.
 
-With these in scope, **main** can call the three interactions that use **>>**, **>>=**, and **<\$>**.
+You still need to define **`then`** yourself (or as a plain function) since `>>` desugars to
+`then(a, b)` and no built-in `then` exists for arbitrary `Unit` pairs.
+
+For non-Option types (e.g. a hypothetical `IO<T>`), define your own `bind`, `fmap`, etc. and
+the monadic operators will desugar to them.
 
 ---
 
