@@ -274,4 +274,26 @@ Part II of this book covers how to use first-mathlib for theorem proving, and Ch
 - Proof libraries export theorems alongside functions
 - **first-mathlib** — the community maths library
 
+## Community packages
+
+The official package index (`packages.json`) lists packages you can add to any project:
+
+| Package | Description |
+|---------|-------------|
+| **first-rand** | Random number generation (`nextInt`, `nextRange`, `choiceInt`) |
+| **first-cli** | CLI argument parsing |
+| **first-collections** | Immutable `Map` and `Set` (BST-based) |
+| **first-parsec** | Parser combinator library |
+| **first-process** | Working directory, PID, sleep, mkdir |
+| **first-regex** | Pattern matching with regular expressions |
+| **first-check** | Property-based testing (depends on first-rand) |
+| **first-uuid** | UUID v4 generation and validation (depends on first-rand) |
+| **first-base64** | RFC 4648 Base64 encode/decode |
+| **first-hash** | SHA-256, djb2 and sdbm hash functions |
+| **first-log** | Structured logging with Debug/Info/Warn/Error levels |
+
+Add any of these by adding them to your `fir.json` `dependencies` block and running `fir install`.
+
+---
+
 This is the end of Part I. Part II begins with **Introduction to Theorem Proving** — using First as a proof assistant.
