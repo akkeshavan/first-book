@@ -12,8 +12,10 @@ Part I ends here — you now know the full First language: functions, types, gen
 fir new mylib      # create a new library project
 fir build          # compile
 fir run            # build + run (for executables)
-fir add <dep>      # add a dependency
-fir install        # install all dependencies listed in fir.json
+fir install        # install all deps listed in fir.json
+fir install <dep>  # add a named package from the registry (or a path/URL)
+fir publish        # bundle current package into a .fpkg archive
+fir registry list  # list all packages in the official registry
 ```
 
 ---
@@ -25,11 +27,13 @@ mylib/
   fir.json         # manifest
   first.lock       # pinned dependency versions (commit)
   src/
-    lib.first      # library root module (or main.first for executables)
-  lib/             # optional: local modules
+    MyLib.first    # library root module (PascalCase filename = module name)
+  c/               # optional: C glue code for FFI packages
   test/
     test_mylib.first
 ```
+
+> **Module names are case-sensitive on Linux.** Use `import * "MyLib"` and name the file `MyLib.first` — both must match exactly.
 
 ### fir.json
 
@@ -37,36 +41,20 @@ mylib/
 {
   "name": "mylib",
   "version": "0.2.0",
-  "type": "lib",
+  "main": "src/MyLib.first",
   "dependencies": {
-    "first-mathlib": {
-      "git": "https://github.com/you/first-mathlib",
-      "tag": "v0.1.0"
-    },
-    "my-local-util": {
-      "path": "../my-local-util"
+    "first-rand": {
+      "path": "/Users/you/.fir/cache/akkeshavan/first-packages/first-rand"
     }
   }
 }
 ```
 
-For an executable project, set `"type": "bin"`. For a combined library + test runner, use `"type": "lib"`.
+After running `fir install first-rand`, the dep is resolved automatically — you don't write the path by hand.
 
 ### first.lock
 
-After running `fir install`, a `first.lock` file is generated that pins every dependency to an exact git commit:
-
-```json
-{
-  "first-mathlib": {
-    "git": "https://github.com/you/first-mathlib",
-    "tag": "v0.1.0",
-    "commit": "a3f9c82e..."
-  }
-}
-```
-
-Commit `first.lock` to source control. This ensures every developer and CI run gets exactly the same dependency versions.
+After running `fir install`, a `first.lock` file is generated that pins every dependency to an exact git commit. Commit `first.lock` to source control so every developer and CI run gets exactly the same dependency versions.
 
 ---
 
@@ -75,20 +63,20 @@ Commit `first.lock` to source control. This ensures every developer and CI run g
 A library exports public API and keeps implementation details private.
 
 ```first
-// src/lib.first
-module mylib;
+// src/MyLib.first
+import * "Prelude";
 
 // Private helper — not exported
-function factorial_helper(n: Int, acc: Int) -> Int {
-    return if (n <= 1) { acc } else { factorial_helper(n - 1, n * acc) };
+function factHelper(n: Int, acc: Int) -> Int {
+    return if (n <= 1) { acc } else { factHelper(n - 1, n * acc) };
 }
 
 // Public API
-export function factorial(n: Nat) -> Nat {
-    return factorial_helper(n, 1);
+export function factorial(n: Int) -> Int {
+    return factHelper(n, 1);
 }
 
-export function choose(n: Nat, k: Nat) -> Nat {
+export function choose(n: Int, k: Int) -> Int {
     return factorial(n) / (factorial(k) * factorial(n - k));
 }
 ```
@@ -101,52 +89,35 @@ Only `export`ed symbols are visible to importers.
 
 ```first
 // your_project/src/main.first
-import "mylib";
+import * "Prelude";
+import * "MyLib";
 
-interaction main() {
-    let result = mylib.factorial(10);
-    println(toString(result));
+interaction main() -> Unit {
+    println(intToString(factorial(10)));
 }
+```
+
+### Registry package
+
+The official registry is at `github.com/akkeshavan/first-packages`. Install any listed package by name:
+
+```bash
+fir install first-rand      # adds first-rand as a dep in fir.json
+fir install first-sqlite    # FFI package (needs libsqlite3 installed separately)
 ```
 
 ### Local path dependency
 
 During development, before publishing:
 
-```json
-{
-  "dependencies": {
-    "mylib": { "path": "../mylib" }
-  }
-}
+```bash
+fir install ../mylib    # resolves and adds as a local path dep
 ```
 
 ### Git dependency
 
-For published libraries, use a git URL with an optional tag or commit:
-
-```json
-{
-  "dependencies": {
-    "first-mathlib": {
-      "git": "https://github.com/you/first-mathlib",
-      "tag": "v0.3.1"
-    }
-  }
-}
-```
-
-You can also pin to an exact commit:
-
-```json
-{
-  "dependencies": {
-    "first-mathlib": {
-      "git": "https://github.com/you/first-mathlib",
-      "commit": "a3f9c82e"
-    }
-  }
-}
+```bash
+fir install https://github.com/yourname/mylib@v0.1.0
 ```
 
 ---
@@ -159,31 +130,28 @@ fir install
 
 `fir install` does the following:
 1. Reads `fir.json` and resolves all dependencies
-2. For git deps: clones into `~/.fir/cache/<name>/<commit>/` if not already cached
-3. For path deps: resolves the local path
-4. Writes / updates `first.lock` with pinned commits
-5. Writes a `--lib-path` configuration so `firstc` can find each library
+2. For registry deps: clones `akkeshavan/first-packages` into `~/.fir/cache/`, walks to the package subdir
+3. For git deps: clones into `~/.fir/cache/<owner>/<repo>/` if not already cached
+4. For path deps: resolves the local path
+5. Writes / updates `fir.json` with the resolved paths
 
 ---
 
-## Building a library
+## Building and running
 
 ```bash
-fir build
+fir build      # compile; artefact in build/
+fir run        # build + execute the main interaction
 ```
-
-This compiles your library to LLVM bitcode. The build artefact goes in `build/`. Other projects that depend on your library use the source directly (not the bitcode) — First currently links at the source level for maximum inlining and cross-module optimisation.
 
 ---
 
 ## Multi-path projects
 
-If you maintain multiple libraries in a monorepo, use `--lib-path` flags directly:
-
 ```bash
 firstc main.first \
     --lib-path ./lib \
-    --lib-path ~/.fir/cache/first-mathlib/a3f9c82e/lib \
+    --lib-path ~/.fir/cache/akkeshavan/first-packages/first-rand/src \
     -o main
 ```
 
@@ -191,145 +159,351 @@ firstc main.first \
 
 ---
 
-## Publishing a library
+## Contributing a pure First library to first-packages
 
-Publishing means pushing to a public git repository that others can depend on.
+A pure First library contains only `.first` source files — no C code, no system libraries. These are the simplest to write and review.
 
-1. Create a repo on GitHub / GitLab / Gitea.
-2. Tag a release: `git tag v0.1.0 && git push --tags`
-3. Tell users to add it to their `fir.json`:
+### Step 1 — Create the package directory
+
+Your package lives as a subdirectory of `akkeshavan/first-packages` (fork it on GitHub first):
+
+```
+first-packages/
+  first-mylib/
+    fir.json
+    src/
+      MyLib.first
+    README.md
+```
+
+`fir.json` for a pure First library:
 
 ```json
 {
-  "dependencies": {
-    "mylib": {
-      "git": "https://github.com/yourname/mylib",
-      "tag": "v0.1.0"
-    }
-  }
+  "name": "first-mylib",
+  "version": "0.1.0",
+  "description": "One-line description shown in the registry",
+  "author": "yourname",
+  "license": "MIT",
+  "main": "src/MyLib.first",
+  "dependencies": {}
 }
 ```
 
-The official package registry is at `github.com/akkeshavan/first-packages`. Install any listed package by name:
+If your library depends on another first-packages package (e.g. `first-rand`), list it:
+
+```json
+"dependencies": {
+  "first-rand": "^0.1.0"
+}
+```
+
+### Step 2 — Write PascalCase module files
+
+The file name sets the module name consumers use in `import * "MyLib"`:
+
+```first
+// src/MyLib.first
+import * "Prelude";
+
+export function greet(name: String) -> String {
+    return "Hello, " + name + "!";
+}
+```
+
+**Linux note:** `import * "MyLib"` resolves to `MyLib.first`. If you name the file `mylib.first` it will work on macOS (case-insensitive filesystem) but fail on Linux CI. Always use PascalCase filenames.
+
+### Step 3 — Build and test locally
+
+```bash
+cd first-packages/first-mylib
+fir build
+```
+
+Write a small test project to verify the public API works end-to-end before submitting:
+
+```bash
+mkdir ../../packages-tests/test-mylib
+cd ../../packages-tests/test-mylib
+```
+
+`fir.json`:
+```json
+{ "name": "test-mylib", "version": "0.1.0", "main": "src/main.first", "dependencies": {} }
+```
+
+```bash
+fir install ../../first-packages/first-mylib   # local path install
+fir run                                        # should print PASS lines
+```
+
+This is exactly the pattern used by the `packages-tests` sandbox in this repo.
+
+### Step 4 — Build a .fpkg for each platform
+
+```bash
+fir publish --platform darwin-arm64    # on macOS
+```
+
+For Linux, either use a CI job or run Docker locally:
+
+```bash
+docker run --rm \
+  -v $(pwd)/first-packages:/workspace \
+  ubuntu:22.04 \
+  bash -c 'apt-get update -qq && apt-get install -y -qq curl && \
+    curl -fsSL https://github.com/akkeshavan/first/releases/download/v0.5.6/first-compiler-0.5.6-Linux-x86_64.tar.gz | tar -xz -C /usr/local --strip-components=1 && \
+    cd /workspace/first-mylib && fir publish --platform linux-x86_64'
+```
+
+### Step 5 — Add to packages.json and open a PR
+
+Add an entry to `first-packages/packages.json`:
+
+```json
+"first-mylib": {
+  "version": "0.1.0",
+  "description": "One-line description",
+  "repo": "akkeshavan/first-packages",
+  "subdir": "first-mylib",
+  "docs": "https://github.com/akkeshavan/first-packages/tree/main/first-mylib",
+  "main": "first-mylib/src/MyLib.first",
+  "dependencies": {}
+}
+```
+
+Open a PR to `akkeshavan/first-packages`. The maintainer runs the CI workflow on your tag before merging.
+
+### Step 6 — Add a CI release workflow
+
+Copy `.github/workflows/release-first-rand.yml` and customise the `name:` and tag pattern. The workflow builds both platforms automatically and attaches `.fpkg` artifacts to a GitHub release.
+
+---
+
+## Writing a C wrapper library (FFI)
+
+Some system libraries are written in C and have no First port. You can wrap them with a thin C glue layer and expose a clean First API. `first-sqlite` is the reference implementation.
+
+### fir.json for FFI packages
+
+```json
+{
+  "name": "first-mydb",
+  "version": "0.1.0",
+  "main": "src/MyDB.first",
+  "linkLibs": ["mydb"],
+  "cSources": ["c/first_mydb.c"],
+  "systemDeps": {
+    "darwin": "brew install mydb",
+    "linux-ubuntu": "apt install libmydb-dev"
+  },
+  "dependencies": {}
+}
+```
+
+| Field | Purpose |
+|-------|---------|
+| `linkLibs` | System libraries passed as `-l<lib>` to the linker |
+| `cSources` | C files compiled to `.o` before linking; paths relative to the package root |
+| `systemDeps` | Human-readable install instructions per platform (not automated) |
+
+### Writing the C glue
+
+First's runtime uses these C type mappings:
+
+| First type | C type |
+|-----------|--------|
+| `Int` | `long long` (64-bit signed) |
+| `Bool` | `long long` (0 = false, 1 = true) |
+| `String` | `const char*` (null-terminated UTF-8 heap pointer) |
+| `Unit` return | `void` |
+| `Array<String>` | opaque — build from First via `first_array_new` helpers |
+
+```c
+// c/first_mydb.c
+#include <mydb.h>
+#include <stdlib.h>
+#include <string.h>
+
+// first_mydb_open(path: String) -> Int
+// Returns a handle index >= 0 on success, -1 on failure.
+long long first_mydb_open(const char* path) {
+    MyDB* db = mydb_open(path);
+    if (!db) return -1;
+    return register_handle(db);   // store in a handle table, return index
+}
+
+// first_mydb_exec(handle: Int, sql: String) -> Bool
+long long first_mydb_exec(long long handle, const char* sql) {
+    MyDB* db = get_handle(handle);
+    if (!db) return 0;
+    return mydb_exec(db, sql) == MYDB_OK ? 1 : 0;
+}
+```
+
+### Writing the First side
+
+Bodyless `interaction` declarations become `declare external` LLVM calls. The function name in First is the C symbol name, without the `first_` prefix if you define a wrapper:
+
+```first
+// src/MyDB.first
+import * "Prelude";
+
+// No body = extern; name must match the C symbol exactly.
+interaction first_mydb_open(path: String) -> Int;
+interaction first_mydb_exec(handle: Int, sql: String) -> Bool;
+interaction first_mydb_close(handle: Int) -> Unit;
+
+export interaction dbOpen(path: String) -> Option<Int> {
+    let h = first_mydb_open(path);
+    if (h < 0) { return None; } else { return Some(h); };
+}
+
+export interaction dbExec(h: Int, sql: String) -> Bool {
+    return first_mydb_exec(h, sql);
+}
+
+export interaction dbClose(h: Int) -> Unit {
+    first_mydb_close(h);
+}
+```
+
+### Platform CI for FFI packages
+
+Your release workflow must install the system library before building.
+Copy `.github/workflows/release-first-sqlite.yml` and add your library's apt/brew deps:
+
+```yaml
+- name: Install system deps (Linux)
+  if: matrix.os == 'ubuntu-22.04'
+  run: |
+    sudo apt-get update -qq
+    sudo apt-get install -y build-essential libmydb-dev
+
+- name: Install system deps (macOS)
+  if: startsWith(matrix.os, 'macos')
+  run: brew install mydb
+```
+
+The `build-essential` package is required on Linux to compile the C glue file (`cc` / `gcc` must be available).
+
+---
+
+## Testing packages: the packages-tests pattern
+
+Before publishing or submitting a PR, verify each package works from a consumer's perspective — not just that it compiles, but that its API does what it advertises.
+
+Create a sibling `packages-tests/` directory. For each package, one test project:
 
 ```
-fir install first-sqlite
+packages-tests/
+  test-rand/
+    fir.json         # {dependencies: {}} — fir install adds the dep
+    src/main.first   # interaction main() that prints PASS/FAIL lines
+  test-sqlite/
+    fir.json
+    src/main.first
+  ...
 ```
 
-This clones the registry, adds the package as a local dep, and updates `fir.json` automatically. You can still use a git URL directly when a package lives elsewhere.
+Install the dep via local path (avoids registry cache issues during development):
+
+```bash
+cd packages-tests/test-rand
+fir install ../first-packages/first-rand
+fir run      # should print only PASS lines
+```
+
+Run all tests at once with a shell script:
+
+```bash
+FIR=fir
+for pkg in test-rand test-base64 test-hash test-log test-cli \
+           test-collections test-parsec test-regex test-sqlite \
+           test-check test-process test-uuid; do
+  echo "=== $pkg ==="
+  cd packages-tests/$pkg
+  fir run 2>&1 | grep -v "^ld:"   # strip harmless linker warnings
+done
+```
+
+Run the same script in Docker before pushing to CI:
+
+```bash
+docker run --rm \
+  -v /path/to/first-packages:/packages \
+  -v /path/to/packages-tests:/tests \
+  ubuntu:22.04 \
+  bash /path/to/run-tests.sh
+```
+
+macOS volumes mounted into Docker are **case-insensitive** (APFS/HFS+), so they will not catch Linux filename case-sensitivity bugs. Always run Linux tests natively in Docker with a real ext4 filesystem (`ubuntu:22.04` default).
 
 ---
 
 ## Writing proof libraries
 
-Libraries can export theorems as well as functions. This lets you build reusable mathematics:
+Libraries can export theorems as well as functions:
 
 ```first
-// mymath/src/lib.first
-module mymath;
-import "Int";
+// mymath/src/MyMath.first
+import * "Prelude";
 
-// A proved theorem — users can apply it in their proofs
 export theorem square_nonneg(n: Int) -> Eq(n * n >= 0, true) by {
     ring;
 }
 
-// A simp lemma — the simp tactic uses it automatically
 @[simp]
 export theorem add_zero_right(n: Int) -> Eq(n + 0, n) by {
     ring;
 }
 ```
 
-Users of `mymath` can call `square_nonneg` by name in `exact` and `apply`, or rely on `add_zero_right` being applied automatically by `simp`.
-
 ---
 
 ## first-mathlib
 
-**first-mathlib** is the community mathematics library for First — analogous to Lean's Mathlib. It lives at `github.com/first-lang/first-mathlib` and contains:
-
-- Hundreds of lemmas about `Nat`, `Int`, `Real`, `Rat`, `Complex`
-- `Bool`, `Set<A>`, `List<A>` theorems
-- Arithmetic, order theory, field axioms
-
-Add it to your project with:
-
-```json
-{
-  "dependencies": {
-    "first-mathlib": {
-      "git": "https://github.com/first-lang/first-mathlib",
-      "tag": "v0.1.0"
-    }
-  }
-}
-```
+**first-mathlib** is the community mathematics library — analogous to Lean's Mathlib. It contains lemmas about `Nat`, `Int`, `Real`, `Rat`, `Complex`, `Bool`, `Set`, `List`, and more.
 
 Part II of this book covers how to use first-mathlib for theorem proving, and Chapter 23 explains how to contribute new lemmas.
 
 ---
 
-## Summary
-
-- `fir.json` — declare project name, type, and dependencies
-- `first.lock` — pin exact commits; always commit this file
-- `fir install` — clone/cache all deps, write lib-path config
-- `fir install <name>` — install a named package from the registry
-- `fir build` — compile; `fir run` for executables
-- `fir publish` — bundle a `.fpkg` archive for distribution
-- `export` controls public API; unexported names are private
-- Proof libraries export theorems alongside functions
-- **first-mathlib** — the community maths library
-
-## FFI packages (C interoperability)
-
-Packages can wrap C libraries by declaring `linkLibs` and `cSources` in `fir.json`:
-
-```json
-{
-  "name": "first-sqlite",
-  "version": "0.1.0",
-  "main": "src/SQLite.first",
-  "linkLibs": ["sqlite3"],
-  "cSources": ["c/first_sqlite.c"],
-  "dependencies": {}
-}
-```
-
-`cSources` lists C files that `fir build` compiles into `.o` objects before linking. `linkLibs` adds `-l<lib>` to the final linker command. Bodyless interactions in First become `declare external` LLVM calls that resolve to C symbol names at link time:
-
-```first
-// No body = extern declaration; name must match the C function exactly.
-interaction sqliteOpen(path: String) -> Int;
-```
-
-You can also use `firstc` flags directly for ad-hoc C integration:
-
-```
-firstc main.first --link-obj wrapper.o --link-lib sqlite3 -o myapp
-```
-
 ## Community packages
 
-The official package index (`packages.json`) lists packages you can add to any project:
+Install any package by name: `fir install <name>`
 
-| Package | Description |
-|---------|-------------|
-| **first-rand** | Random number generation (`nextInt`, `nextRange`, `choiceInt`) |
-| **first-cli** | CLI argument parsing |
-| **first-collections** | Immutable `Map` and `Set` (BST-based) |
-| **first-parsec** | Parser combinator library |
-| **first-process** | Working directory, PID, sleep, mkdir |
-| **first-regex** | Pattern matching with regular expressions |
-| **first-check** | Property-based testing (depends on first-rand) |
-| **first-uuid** | UUID v4 generation and validation (depends on first-rand) |
-| **first-base64** | RFC 4648 Base64 encode/decode |
-| **first-hash** | SHA-256, djb2 and sdbm hash functions |
-| **first-log** | Structured logging with Debug/Info/Warn/Error levels |
-| **first-sqlite** | SQLite3 bindings — open, query, exec, close (FFI package) |
+| Package | Description | Type |
+|---------|-------------|------|
+| **first-rand** | Random numbers: `seedRand`, `nextInt`, `nextRange`, `nextBool`, `choiceStr` | Pure First |
+| **first-base64** | RFC 4648 Base64 `encode` / `decode` | Pure First |
+| **first-hash** | `sha256sum`, `djb2`, `sdbm` hash functions | Pure First |
+| **first-log** | Structured logging: `info`, `warn`, `logError`, `logField`, `logFields` | Pure First |
+| **first-cli** | CLI argument parsing: flags, `--key=value` pairs, positionals | Pure First |
+| **first-collections** | Immutable BST Map (`DMap`) and Set | Pure First |
+| **first-parsec** | Parser combinators: `pInt`, `pChar`, `pMany`, `pAlt`, `runParser` | Pure First |
+| **first-regex** | Regex: `matches`, `search`, `replace`, `findSpan` | Pure First |
+| **first-process** | `getCwd`, `getPid`, `sleepMs`, `makeDir` | Pure First |
+| **first-uuid** | UUID v4: `uuidV4`, `isValidUUID` | Pure First (deps: first-rand) |
+| **first-check** | Property-based testing: `genInt`, `genBool`, `genString`, `checkReport` | Pure First (deps: first-rand) |
+| **first-sqlite** | SQLite3 bindings: `dbOpen`, `dbExec`, `dbQuery`, `dbClose` | C FFI |
 
-Install any package by name: `fir install first-sqlite`
+All packages ship `darwin-arm64` and `linux-x86_64` `.fpkg` artifacts and are tested in the `packages-tests` sandbox.
+
+---
+
+## Summary
+
+- `fir.json` — declare project name, version, main module, and dependencies
+- `fir install <name>` — install a named package from the registry
+- `fir install <path>` — install a local path dependency
+- `fir build` / `fir run` — compile; build + execute
+- `fir publish --platform <p>` — bundle a `.fpkg` for the given platform
+- Module filenames must be PascalCase on Linux (case-sensitive filesystem)
+- FFI packages add `linkLibs`, `cSources`, and optionally `systemDeps` to `fir.json`
+- Extern interactions have no body — they resolve to C symbols at link time
+- Always test with Docker Linux before CI to catch case-sensitivity issues
+- Proof libraries export theorems alongside functions; `@[simp]` theorems are applied automatically
 
 ---
 

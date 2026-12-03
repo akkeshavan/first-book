@@ -430,7 +430,7 @@ footer a:hover { color: var(--ink); }
     <div class="tab-panel" id="panel-verify">
       <div class="install-block">
         <pre><span class="cmd">firstc --version</span>
-<span class="comment"># first compiler 0.3.2</span>
+<span class="comment"># firstc version 0.5.6</span>
 <span class="cmd">fir --help</span></pre>
       </div>
       <div class="install-block">
@@ -462,7 +462,7 @@ footer a:hover { color: var(--ink); }
     <a class="chapter-card" href="book/chapter-12-dependent-types.md"><span class="ch-num">12</span><div class="ch-info"><span class="ch-title">Dependent Types</span><span class="ch-desc">Vec&lt;T,n&gt;, Fin&lt;n&gt;, Pi/Sigma types, dependent pattern matching</span></div></a>
     <a class="chapter-card" href="book/chapter-13-refinement-types.md"><span class="ch-num">13</span><div class="ch-info"><span class="ch-title">Refinement Types</span><span class="ch-desc">{x: T | predicate}, call-site checking, safe division</span></div></a>
     <a class="chapter-card" href="book/chapter-14-higher-kinded-types.md"><span class="ch-num">14</span><div class="ch-info"><span class="ch-title">Higher-Kinded Types</span><span class="ch-desc">Functor&lt;F&lt;_&gt;&gt;, implementing HKTs for Option</span></div></a>
-    <a class="chapter-card" href="book/chapter-15-building-libraries.md"><span class="ch-num">15</span><div class="ch-info"><span class="ch-title">Building Libraries and Packages</span><span class="ch-desc">fir.json, fir install, publishing, the ecosystem</span></div></a>
+    <a class="chapter-card" href="book/chapter-15-building-libraries.md"><span class="ch-num">15</span><div class="ch-info"><span class="ch-title">Building Libraries and Packages</span><span class="ch-desc">fir.json, fir install, publishing pure First and C FFI packages, packages-tests pattern</span></div></a>
   </div>
 
   <div class="part-label">Part II — First as a Theorem Prover</div>
@@ -494,13 +494,13 @@ footer a:hover { color: var(--ink); }
 <section class="section" id="packages">
   <div class="section-label">Packages</div>
   <h2>Browse the ecosystem</h2>
-  <p style="color:var(--ink-2);max-width:60ch;margin-bottom:1.5rem">Install any package with <span class="mono-inline">fir add &lt;name&gt;</span>. Packages are hosted on GitHub and indexed at <a href="https://github.com/akkeshavan/first-packages" target="_blank" rel="noopener">akkeshavan/first-packages</a>.</p>
+  <p style="color:var(--ink-2);max-width:60ch;margin-bottom:1.5rem">Install any package with <span class="mono-inline">fir install &lt;name&gt;</span>. 12 packages ship pre-built for macOS arm64 and Linux x86_64. Packages are indexed at <a href="https://github.com/akkeshavan/first-packages" target="_blank" rel="noopener">akkeshavan/first-packages</a>.</p>
   <div id="pkg-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:0.75rem">
     <div style="color:var(--ink-3);font-family:var(--mono);font-size:0.85rem;padding:1rem">Loading packages…</div>
   </div>
   <p style="margin-top:1.5rem;font-size:0.85rem;color:var(--ink-2)">
-    Want to publish a package? Run <span class="mono-inline">fir publish</span> from your project — it creates a GitHub release and opens a PR to the index automatically.
-    See <a href="https://github.com/akkeshavan/first-packages" target="_blank" rel="noopener">the index repo</a> for details.
+    Want to publish a package? Run <span class="mono-inline">fir publish --platform &lt;p&gt;</span> to build a <span class="mono-inline">.fpkg</span> archive, then open a PR to <a href="https://github.com/akkeshavan/first-packages" target="_blank" rel="noopener">akkeshavan/first-packages</a>.
+    See <a href="book/chapter-15-building-libraries.md">Chapter 15</a> for the complete workflow — pure First libraries and C FFI packages.
   </p>
 </section>
 
@@ -510,7 +510,8 @@ footer a:hover { color: var(--ink); }
   <div class="section-label">Ecosystem</div>
   <h2>First doesn't stand alone</h2>
   <div class="eco-grid">
-    <div class="eco-card"><h3>🔧 first (compiler)</h3><p>The compiler, standard library, language spec, test suite, and <span class="mono-inline">fir</span> package manager. Targets macOS and Linux on x86_64 and arm64.</p><a class="eco-link" href="https://github.com/akkeshavan/first" target="_blank" rel="noopener">github.com/akkeshavan/first ↗</a></div>
+    <div class="eco-card"><h3>🔧 first (compiler)</h3><p>The compiler, standard library, language spec, test suite, and <span class="mono-inline">fir</span> package manager. Targets macOS and Linux on x86_64 and arm64. Current release: v0.5.6.</p><a class="eco-link" href="https://github.com/akkeshavan/first" target="_blank" rel="noopener">github.com/akkeshavan/first ↗</a></div>
+    <div class="eco-card"><h3>📦 first-packages</h3><p>12 official packages — random numbers, base64, hashing, logging, CLI parsing, collections, parser combinators, regex, process, UUID, property testing, and SQLite. All ship <span class="mono-inline">darwin-arm64</span> and <span class="mono-inline">linux-x86_64</span> <span class="mono-inline">.fpkg</span> artifacts.</p><a class="eco-link" href="https://github.com/akkeshavan/first-packages" target="_blank" rel="noopener">github.com/akkeshavan/first-packages ↗</a></div>
     <div class="eco-card"><h3>📐 first-examples</h3><p>Runnable <span class="mono-inline">fir</span> projects for every chapter of this book, plus standalone applications: a blog-post verifier, theorem-proving applications, and type-level guarantee demos.</p><a class="eco-link" href="https://github.com/akkeshavan/first-examples" target="_blank" rel="noopener">github.com/akkeshavan/first-examples ↗</a></div>
     <div class="eco-card"><h3>∑ first-mathlib</h3><p>A growing library of formally stated mathematics: ring laws, number theory, linear algebra, analysis, topology, and combinatorics — over 20 mathematical domains.</p><a class="eco-link" href="https://github.com/akkeshavan/first-mathlib" target="_blank" rel="noopener">github.com/akkeshavan/first-mathlib ↗</a></div>
     <div class="eco-card"><h3>📗 first-book (this site)</h3><p>The official book — 24 chapters plus appendices. All source is Markdown; contributions and corrections are welcome via pull request.</p><a class="eco-link" href="https://github.com/akkeshavan/first-book" target="_blank" rel="noopener">github.com/akkeshavan/first-book ↗</a></div>
