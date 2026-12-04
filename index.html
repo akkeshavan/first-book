@@ -430,13 +430,24 @@ footer a:hover { color: var(--ink); }
     <div class="tab-panel" id="panel-verify">
       <div class="install-block">
         <pre><span class="cmd">firstc --version</span>
-<span class="comment"># firstc version 0.5.6</span>
+<span class="comment"># firstc version 0.5.7</span>
 <span class="cmd">fir --help</span></pre>
       </div>
       <div class="install-block">
         <button class="copy-btn" data-copy="fir new hello && cd hello && fir run">copy</button>
         <pre><span class="cmd">fir new hello && cd hello && fir run</span></pre>
       </div>
+    </div>
+    <div style="margin-top:2.5rem;padding-top:2rem;border-top:1px solid var(--border)">
+      <div class="section-label" style="margin-bottom:0.75rem">Editor</div>
+      <h3 style="margin:0 0 0.5rem;font-size:1.1rem">VS Code Extension</h3>
+      <p style="color:var(--ink-2);font-size:0.9rem;max-width:55ch;margin-bottom:1rem">Syntax highlighting, diagnostics, hover, go-to-definition, and completion for <span class="mono-inline">.first</span> files. Requires <span class="mono-inline">first-lsp</span> (included in the compiler install above).</p>
+      <div class="install-block" style="max-width:480px">
+        <button class="copy-btn" data-copy="ext install AnandKumarKeshavan.first-lang">copy</button>
+        <pre><span class="comment"># VS Code command palette (⌘⇧P → Extensions: Install)</span>
+<span class="cmd">ext install AnandKumarKeshavan.first-lang</span></pre>
+      </div>
+      <p class="install-note">Or search <span class="mono-inline">First Language</span> in the Extensions panel. <a href="https://marketplace.visualstudio.com/items?itemName=AnandKumarKeshavan.first-lang" target="_blank" rel="noopener">View on Marketplace ↗</a></p>
     </div>
   </div>
 </section>
@@ -524,6 +535,7 @@ footer a:hover { color: var(--ink); }
     <div class="eco-card"><h3>📦 first-packages</h3><p>12 official packages — random numbers, base64, hashing, logging, CLI parsing, collections, parser combinators, regex, process, UUID, property testing, and SQLite. All ship <span class="mono-inline">darwin-arm64</span> and <span class="mono-inline">linux-x86_64</span> <span class="mono-inline">.fpkg</span> artifacts.</p><a class="eco-link" href="https://github.com/akkeshavan/first-packages" target="_blank" rel="noopener">github.com/akkeshavan/first-packages ↗</a></div>
     <div class="eco-card"><h3>📐 first-examples</h3><p>Runnable <span class="mono-inline">fir</span> projects for every chapter of this book, plus standalone applications: a blog-post verifier, theorem-proving applications, and type-level guarantee demos.</p><a class="eco-link" href="https://github.com/akkeshavan/first-examples" target="_blank" rel="noopener">github.com/akkeshavan/first-examples ↗</a></div>
     <div class="eco-card"><h3>∑ first-mathlib</h3><p>A growing library of formally stated mathematics: ring laws, number theory, linear algebra, analysis, topology, and combinatorics — over 20 mathematical domains.</p><a class="eco-link" href="https://github.com/akkeshavan/first-mathlib" target="_blank" rel="noopener">github.com/akkeshavan/first-mathlib ↗</a></div>
+    <div class="eco-card"><h3>🧩 VS Code Extension</h3><p>Syntax highlighting, diagnostics, hover info, go-to-definition, and completion for <span class="mono-inline">.first</span> files. Powered by <span class="mono-inline">first-lsp</span>. Install via the Extensions panel or <span class="mono-inline">ext install AnandKumarKeshavan.first-lang</span>.</p><a class="eco-link" href="https://marketplace.visualstudio.com/items?itemName=AnandKumarKeshavan.first-lang" target="_blank" rel="noopener">marketplace.visualstudio.com ↗</a></div>
     <div class="eco-card"><h3>📗 first-book (this site)</h3><p>The official book — 24 chapters plus appendices. All source is Markdown; contributions and corrections are welcome via pull request.</p><a class="eco-link" href="https://github.com/akkeshavan/first-book" target="_blank" rel="noopener">github.com/akkeshavan/first-book ↗</a></div>
   </div>
 </section>
