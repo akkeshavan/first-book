@@ -16,7 +16,7 @@ This chapter gets you set up: installing First on macOS or Linux, creating a “
 
 ## Installing First
 
-First is available as a pre-built binary for **macOS** and **Linux** (x86\_64 and arm64/aarch64).
+First is available as a pre-built binary for **macOS (Apple Silicon)** and **Linux (x86\_64)**.
 
 ### macOS
 
@@ -42,7 +42,7 @@ fir --help
 curl -sSfL https://raw.githubusercontent.com/akkeshavan/first/main/scripts/install-linux.sh | bash
 ```
 
-This script auto-detects your architecture (x86\_64 or aarch64), downloads the correct tarball from [GitHub Releases](https://github.com/akkeshavan/first/releases), installs `firstc` and the runtime to `/usr/local` (or `~/.local` if you don't have sudo), and adds the bin directory to your PATH.
+This downloads the latest tarball from [GitHub Releases](https://github.com/akkeshavan/first/releases), installs `firstc` and the runtime to `/usr/local` (or `~/.local` if you don't have sudo), and adds the bin directory to your PATH. Only **x86\_64** is supported; arm64/aarch64 is not yet available.
 
 Restart your terminal, then verify:
 
@@ -54,24 +54,22 @@ fir --help
 **Manual install** — if you prefer to inspect the tarball yourself:
 
 ```bash
-# Replace x86_64 with aarch64 for ARM
-curl -LO https://github.com/akkeshavan/first/releases/download/v0.1.0/first-compiler-0.1.0-Linux-x86_64.tar.gz
-tar -xzf first-compiler-0.1.0-Linux-x86_64.tar.gz
-sudo cp -R first-compiler-0.1.0-Linux-x86_64/bin/. /usr/local/bin/
-sudo cp -R first-compiler-0.1.0-Linux-x86_64/lib/. /usr/local/lib/
+curl -LO https://github.com/akkeshavan/first/releases/download/v0.5.7/first-compiler-0.5.7-Linux-x86_64.tar.gz
+tar -xzf first-compiler-0.5.7-Linux-x86_64.tar.gz
+sudo cp -R first-compiler-0.5.7-Linux-x86_64/bin/. /usr/local/bin/
+sudo cp -R first-compiler-0.5.7-Linux-x86_64/lib/. /usr/local/lib/
 ```
 
 **Debian / Ubuntu — `.deb` package:**
 
 ```bash
-# Replace x86_64 with aarch64 for ARM
-curl -LO https://github.com/akkeshavan/first/releases/download/v0.1.0/first-compiler-0.1.0-Linux-x86_64.deb
-sudo dpkg -i first-compiler-0.1.0-Linux-x86_64.deb
+curl -LO https://github.com/akkeshavan/first/releases/download/v0.5.7/first-compiler-0.5.7-Linux-x86_64.deb
+sudo dpkg -i first-compiler-0.5.7-Linux-x86_64.deb
 ```
 
 > Need a specific version? Set `FIRST_VERSION` before running the install script:
 > ```bash
-> FIRST_VERSION=0.1.0 curl -sSfL https://raw.githubusercontent.com/akkeshavan/first/main/scripts/install-linux.sh | bash
+> FIRST_VERSION=0.5.7 curl -sSfL https://raw.githubusercontent.com/akkeshavan/first/main/scripts/install-linux.sh | bash
 > ```
 
 ### Windows
