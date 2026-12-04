@@ -475,57 +475,55 @@ body {
     return el.textContent.replace(/^\d+|^[A-F]/, '').trim();
   }
 
-  /* ── Helpers ────────────────────────────────────────────────────────────── */
-  function escHtml(s) {
-    return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
-  }
+  /* ── Register First as an hljs language ────────────────────────────────── */
+  hljs.registerLanguage('first', function(hljs) {
+    return {
+      name: 'First',
+      aliases: ['first'],
+      keywords: {
+        keyword: 'function interaction theorem axiom type let var if else for in return import export module extern match with by sorry have show from total decreasing mutual infixl infixr class instance where fun and or not',
+        literal: 'true false null',
+        type: 'Int Float Bool String Char Unit Array Vec Fin Option Result List Nat Real Rat Prop Type'
+      },
+      contains: [
+        hljs.QUOTE_STRING_MODE,
+        hljs.C_LINE_COMMENT_MODE,
+        hljs.C_BLOCK_COMMENT_MODE,
+        hljs.C_NUMBER_MODE,
+        { className: 'title', begin: /[A-Z][A-Za-z0-9_]*/, relevance: 0 }
+      ]
+    };
+  });
 
-  /* Apply First-language keyword coloring to already-HTML-escaped code text.
-     Safe because we work on escaped text before any span tags exist. */
-  function firstHighlight(escaped) {
-    return escaped
-      /* strings first — consume before keywords match inside them */
-      .replace(/(&quot;(?:[^&]|&(?!quot;))*&quot;|"(?:[^"\\]|\\.)*")/g,
-        '<span class="hljs-string">$1</span>')
-      /* line comments */
-      .replace(/(\/\/[^\n]*)/g,
-        '<span class="hljs-comment">$1</span>')
-      /* keywords */
-      .replace(/\b(function|interaction|theorem|axiom|type|let|var|if|else|for|in|return|import|export|module|extern|match|with|by|sorry|have|show|from|total|decreasing|mutual|infixl|infixr|class|instance|where|fun|true|false|null|and|or|not)\b/g,
-        '<span class="hljs-keyword">$1</span>')
-      /* built-in types */
-      .replace(/\b(Int|Float|Bool|String|Char|Unit|Array|Vec|Fin|Option|Result|List|Nat|Real|Rat|Prop|Type)\b/g,
-        '<span class="hljs-type">$1</span>');
-  }
-
-  /* ── Configure marked with a renderer that highlights at parse time ─────── */
-  const renderer = new marked.Renderer();
-
-  /* Code blocks: highlight on raw text before HTML insertion — no post-DOM pass */
-  renderer.code = function (code, lang) {
-    const knownLang = lang && lang !== 'first' && hljs.getLanguage(lang) ? lang : null;
-    let highlighted;
-    if (knownLang) {
-      try { highlighted = hljs.highlight(code, { language: knownLang }).value; }
-      catch (_) { highlighted = firstHighlight(escHtml(code)); }
-    } else {
-      highlighted = firstHighlight(escHtml(code));
+  /* ── Configure marked — plain object renderer (required by marked v9) ───── */
+  marked.use({
+    gfm: true,
+    breaks: false,
+    renderer: {
+      /* renderer.code receives raw (unescaped) code text; just set class and
+         let hljs.highlightElement handle everything after DOM insertion */
+      code(code, lang) {
+        const l = (lang === 'first' || !lang) ? 'first'
+                : hljs.getLanguage(lang) ? lang : 'first';
+        const escaped = code.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+        return '<pre><code class="language-' + l + '">' + escaped + '</code></pre>';
+      },
+      link(href, title, text) {
+        if (!href) return text || '';
+        const ext = (href.startsWith('http://') || href.startsWith('https://'))
+          ? ' target="_blank" rel="noopener"' : '';
+        const t = title ? ' title="' + title.replace(/"/g, '&quot;') + '"' : '';
+        return '<a href="' + href + '"' + t + ext + '>' + text + '</a>';
+      }
     }
-    return '<pre><code class="hljs">' + highlighted + '</code></pre>';
-  };
+  });
 
-  /* Links: open external URLs in a new tab */
-  renderer.link = function (href, title, text) {
-    if (!href) return text;
-    const external = href.startsWith('http://') || href.startsWith('https://');
-    const t = title ? ' title="' + escHtml(title) + '"' : '';
-    const rel = external ? ' target="_blank" rel="noopener"' : '';
-    return '<a href="' + escHtml(href) + '"' + t + rel + '>' + text + '</a>';
-  };
-
-  marked.use({ renderer, gfm: true, breaks: false });
-
-  function highlightAll() { /* no-op: highlighting done at parse time */ }
+  /* Run hljs on each code block after DOM insertion — no prior spans to clash with */
+  function highlightAll() {
+    document.querySelectorAll('pre code[class^="language-"]').forEach(block => {
+      hljs.highlightElement(block);
+    });
+  }
 
   /* ── Load and render a chapter ──────────────────────────────────────────── */
   function loadChapter(ch) {
