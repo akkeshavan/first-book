@@ -1,4 +1,4 @@
-# Chapter 15: Monadic operators in interactions
+# Appendix C: Monadic Operators
 
 First allows **monadic operators** (`>>=`, `>>`, `<$>`, `<*>`) **only inside interaction functions**. They let you chain effectful computations (I/O, optional values, etc.) in a clear way. Using them in a pure **function** is a compile-time error. This chapter explains the four operators and gives three runnable interactions that **main** invokes.
 

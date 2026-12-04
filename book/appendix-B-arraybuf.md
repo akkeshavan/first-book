@@ -1,4 +1,4 @@
-# Chapter 13: ArrayBuf
+# Appendix B: ArrayBuf
 
 This chapter introduces **ArrayBuf**: a mutable buffer of bytes (0–255) for binary data, file I/O, and Base64 encoding. ArrayBuf is a built-in type (similar to JavaScript’s `ArrayBuffer`). Because it is mutable, **ArrayBuf may only be used in interactions**, not in pure functions.
 

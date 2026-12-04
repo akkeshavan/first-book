@@ -1,4 +1,4 @@
-# Chapter 18: A JSON parser
+# Appendix F: Case Study — JSON Parser
 
 This chapter builds a **small JSON parser** in First using **algebraic data types (ADTs)**, **pattern matching**, **recursion**, and **Option** for failure. The parser is pure (no I/O inside parsing) and shows how to structure a recursive-descent parser in a functional style.
 

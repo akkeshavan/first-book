@@ -1,4 +1,4 @@
-# Chapter 16: Type reference
+# Appendix D: Type Reference
 
 This chapter is a **reference for all types supported by First**: primitives, arrays, records, function types, type aliases, generic (parameterized) types, **algebraic data types (ADTs)**, union types, and **type-level programming** via interfaces and higher-kinded type parameters. **Refinement types** and **dependent types** are not covered here; they are described elsewhere in the language specification.
 

@@ -1,4 +1,4 @@
-# Chapter 17: Concurrency and async model
+# Appendix E: Concurrency and Async
 
 First provides **concurrency and asynchronous** constructs so you can run work in the background and wait for results without blocking. This chapter describes the **async/await** model (promises), the **spawn/join** model (tasks), and the **select** construct for channel-based concurrency. All three are fully implemented: the runtime runs spawned/async computations in separate threads; **join** / **await** block until the result is ready; and **select** blocks on multiple channels and wakes up as soon as one becomes ready.
 

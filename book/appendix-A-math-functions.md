@@ -1,4 +1,4 @@
-# Chapter 12: Math functions
+# Appendix A: Math Functions
 
 This chapter introduces the **Math** library: trigonometry, powers and roots, exponentials and logarithms, rounding, min/max, and constants **π** and **e**. All angles are in **radians**. You import the functions you need from the **Math** module.
 
