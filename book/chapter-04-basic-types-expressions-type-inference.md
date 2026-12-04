@@ -378,7 +378,9 @@ interaction main() -> Unit {
     let ok = flag && (sum > 0);         // Bool
     if (ok) {
         println("OK");
-    }
+    } else {
+        println("Not OK");
+    };
 }
 ```
 

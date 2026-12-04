@@ -165,6 +165,18 @@ function fizzBuzz(n: Int) -> String {
 We call **fizzBuzz** for each number in the range **1..=30** (1 through 30) and print the result. Because we use **println** and **for-in**, this must be an **interaction**.
 
 ```first
+function fizzBuzz(n: Int) -> String {
+    return if (n % 15 == 0) {
+        "FizzBuzz"
+    } else if (n % 3 == 0) {
+        "Fizz"
+    } else if (n % 5 == 0) {
+        "Buzz"
+    } else {
+        intToString(n)
+    };
+}
+
 interaction main() -> Unit {
     for i in 1..=30 {
         println(fizzBuzz(i));

@@ -39,6 +39,10 @@ You can call **double** from other functions or from interactions.
 An **interaction** is a piece of code that is allowed to have **side effects**: reading or writing the console, files, or the network, and using mutable variables or loops. You use the keyword **interaction** to define one:
 
 ```first
+function double(n: Int) -> Int {
+    return n * 2;
+}
+
 interaction main() -> Unit {
     println("Result: " + intToString(double(10)));
 }

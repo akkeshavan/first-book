@@ -123,9 +123,9 @@ Channel types use **Channel&lt;T&gt;** (see the language specification). Channel
 
 ```first
 interaction main() -> Unit {
-    let ch1 = channel();
-    let ch2 = channel();
-    ch1 <- 42;
+    let ch1: Channel<Int> = channel();
+    let ch2: Channel<Int> = channel();
+    // Neither channel has a value ready, so the else branch fires immediately.
     select {
         <- ch1 => v: println("ch1: " + intToString(v));
         <- ch2 => v: println("ch2: " + intToString(v));

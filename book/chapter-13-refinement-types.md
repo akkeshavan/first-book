@@ -120,27 +120,36 @@ sqrt(-1.0);   // ERROR at call site
 For values that come from outside the program (user input, file reads, network), the compiler can't verify refinements statically. It inserts a runtime check:
 
 ```first
-interaction main() {
-    let userInput: Int = readInt();
+function factorial(n: Int) -> Int {
+    return if (n <= 1) { 1 } else { n * factorial(n - 1) };
+}
+
+interaction main() -> Unit {
+    let userInput: Int = 5;    // in real code: readInt()
     // userInput has type Int (unrestricted)
-    
+
     // Explicit coercion to Nat — compiler inserts a runtime check here
-    let n: Nat = userInput;   // runtime: panics if userInput < 0
-    
-    factorial(n);   // safe: n is definitely a Nat
+    let n: Nat = userInput;    // runtime: panics if userInput < 0
+    println(intToString(factorial(n)));   // safe: n is definitely a Nat
 }
 ```
 
 You can also check explicitly:
 
 ```first
-interaction main() {
-    let x: Int = readInt();
+function factorial(n: Int) -> Int {
+    return if (n <= 1) { 1 } else { n * factorial(n - 1) };
+}
+
+interaction main() -> Unit {
+    let x: Int = 4;    // in real code: readInt()
     if (x >= 0) {
         // Inside this branch, x is known to satisfy x >= 0
         let n: Nat = x;    // no runtime check needed: compiler proved it
-        factorial(n);
-    }
+        println(intToString(factorial(n)));
+    } else {
+        println("negative input");
+    };
 }
 ```
 
