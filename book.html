@@ -1,0 +1,629 @@
+<!doctype html>
+<title>First Book</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Inter:ital,wght@0,400;0,450;0,500;0,600;1,400&display=swap">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/9.1.6/marked.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+
+<style>
+/* ── Design tokens (matches index.html) ───────────────────────────────────── */
+:root {
+  --bg:       #EEF3F9;
+  --bg-alt:   #E2EAF4;
+  --surface:  #FFFFFF;
+  --ink:      #0B1929;
+  --ink-2:    #3A5068;
+  --ink-3:    #668097;
+  --accent:   #07C490;
+  --accent-h: #05A87A;
+  --blue:     #2270D9;
+  --border:   #C6D5E5;
+  --code-bg:  #1A2A3E;
+  --code-fg:  #C9DFFA;
+  --code-str: #07C490;
+  --code-kw:  #7EC8FF;
+  --code-cm:  #5A7A99;
+  --code-num: #FFB86C;
+  --mono: 'JetBrains Mono', 'Fira Code', monospace;
+  --body: 'Inter', system-ui, -apple-system, sans-serif;
+  --r: 8px;
+  --sidebar-w: 260px;
+  --topbar-h: 48px;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg:       #080F1C;
+  --bg-alt:   #0C1526;
+  --surface:  #101E30;
+  --ink:      #DCE9F8;
+  --ink-2:    #7FA0C0;
+  --ink-3:    #4E6C87;
+  --accent:   #0DD99A;
+  --accent-h: #0FF0AB;
+  --blue:     #5B9EF7;
+  --border:   #1A2E45;
+  --code-bg:  #060D18;
+  --code-fg:  #C9DFFA;
+  color-scheme: dark;
+}}
+:root[data-theme="dark"] {
+  --bg: #080F1C; --bg-alt: #0C1526; --surface: #101E30;
+  --ink: #DCE9F8; --ink-2: #7FA0C0; --ink-3: #4E6C87;
+  --accent: #0DD99A; --accent-h: #0FF0AB; --blue: #5B9EF7;
+  --border: #1A2E45; --code-bg: #060D18; --code-fg: #C9DFFA;
+  color-scheme: dark;
+}
+
+/* ── Reset / base ─────────────────────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; height: 100%; }
+body {
+  font-family: var(--body);
+  font-size: 15px;
+  line-height: 1.65;
+  color: var(--ink);
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+}
+
+/* ── Topbar ───────────────────────────────────────────────────────────────── */
+.topbar {
+  position: fixed;
+  top: env(safe-area-inset-top, 0px);
+  left: 0; right: 0;
+  height: var(--topbar-h);
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 0;
+  z-index: 100;
+  padding: 0 1rem;
+}
+.topbar-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-family: var(--mono);
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--ink);
+  text-decoration: none;
+  flex-shrink: 0;
+}
+.topbar-brand span { color: var(--accent); }
+.topbar-sep { width: 1px; height: 18px; background: var(--border); margin: 0 0.75rem; flex-shrink: 0; }
+.topbar-title {
+  font-size: 0.82rem;
+  color: var(--ink-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+.topbar-actions { margin-left: auto; display: flex; align-items: center; gap: 0.5rem; flex-shrink: 0; }
+.topbar-btn {
+  font-family: var(--body);
+  font-size: 0.78rem;
+  color: var(--ink-2);
+  background: none;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 0.3rem 0.6rem;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  line-height: 1;
+  text-decoration: none;
+}
+.topbar-btn:hover { background: var(--bg-alt); color: var(--ink); }
+.menu-btn { display: none; }
+
+/* ── Layout shell ─────────────────────────────────────────────────────────── */
+.shell {
+  display: flex;
+  margin-top: calc(var(--topbar-h) + env(safe-area-inset-top, 0px));
+  min-height: calc(100vh - var(--topbar-h) - env(safe-area-inset-top, 0px));
+}
+
+/* ── Sidebar ──────────────────────────────────────────────────────────────── */
+.sidebar {
+  width: var(--sidebar-w);
+  flex-shrink: 0;
+  position: fixed;
+  top: calc(var(--topbar-h) + env(safe-area-inset-top, 0px));
+  left: 0;
+  bottom: 0;
+  overflow-y: auto;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  padding: 1rem 0 2rem;
+  overscroll-behavior: contain;
+}
+.sidebar-part {
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+  padding: 1rem 1rem 0.4rem;
+}
+.sidebar-part:first-child { padding-top: 0.5rem; }
+.nav-link {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  padding: 0.3rem 1rem;
+  font-size: 0.8rem;
+  color: var(--ink-2);
+  text-decoration: none;
+  line-height: 1.4;
+}
+.nav-link:hover { background: var(--bg-alt); color: var(--ink); }
+.nav-link.active { background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--accent); }
+.nav-num {
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  color: var(--ink-3);
+  flex-shrink: 0;
+  min-width: 1.6rem;
+  text-align: right;
+}
+.nav-link.active .nav-num { color: var(--accent); opacity: 0.7; }
+
+/* ── Main content ─────────────────────────────────────────────────────────── */
+.main {
+  margin-left: var(--sidebar-w);
+  flex: 1;
+  min-width: 0;
+}
+.article-wrap {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 2.5rem max(16px, env(safe-area-inset-right, 0px)) 4rem max(16px, env(safe-area-inset-left, 0px));
+}
+
+/* ── Rendered markdown ────────────────────────────────────────────────────── */
+.prose { color: var(--ink); }
+.prose h1 {
+  font-size: 1.9rem;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--ink);
+  margin: 0 0 1.5rem;
+  text-wrap: balance;
+}
+.prose h2 {
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--ink);
+  margin: 2.5rem 0 0.75rem;
+  padding-bottom: 0.4rem;
+  border-bottom: 1px solid var(--border);
+  text-wrap: balance;
+}
+.prose h3 {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--ink);
+  margin: 1.75rem 0 0.5rem;
+  text-wrap: balance;
+}
+.prose h4 { font-size: 0.9rem; font-weight: 600; color: var(--ink-2); margin: 1.5rem 0 0.4rem; }
+.prose p { margin: 0 0 1rem; max-width: 68ch; }
+.prose ul, .prose ol { margin: 0 0 1rem; padding-left: 1.5rem; }
+.prose li { margin-bottom: 0.3rem; max-width: 68ch; }
+.prose li p { margin: 0; }
+.prose a { color: var(--blue); text-underline-offset: 2px; }
+.prose a:hover { color: var(--accent); }
+.prose strong { font-weight: 600; color: var(--ink); }
+.prose em { color: var(--ink-2); }
+.prose blockquote {
+  border-left: 3px solid var(--accent);
+  margin: 1.25rem 0;
+  padding: 0.75rem 1rem;
+  background: color-mix(in srgb, var(--accent) 6%, transparent);
+  border-radius: 0 var(--r) var(--r) 0;
+}
+.prose blockquote p { color: var(--ink-2); margin: 0; max-width: 100%; }
+.prose hr { border: none; border-top: 1px solid var(--border); margin: 2rem 0; }
+
+/* inline code */
+.prose :not(pre) > code {
+  font-family: var(--mono);
+  font-size: 0.82em;
+  background: color-mix(in srgb, var(--code-bg) 60%, var(--bg));
+  color: var(--code-fg);
+  padding: 0.15em 0.35em;
+  border-radius: 4px;
+  border: 1px solid var(--border);
+}
+
+/* code blocks */
+.prose pre {
+  background: var(--code-bg);
+  color: var(--code-fg);
+  font-family: var(--mono);
+  font-size: 0.82rem;
+  line-height: 1.6;
+  padding: 1.1rem 1.25rem;
+  border-radius: var(--r);
+  overflow-x: auto;
+  margin: 1rem 0 1.25rem;
+  border: 1px solid color-mix(in srgb, var(--border) 40%, var(--code-bg));
+}
+.prose pre code {
+  background: none;
+  color: inherit;
+  padding: 0;
+  border: none;
+  font-size: inherit;
+}
+
+/* highlight.js token colors — custom theme matching design system */
+.hljs-keyword, .hljs-built_in { color: var(--code-kw); }
+.hljs-string, .hljs-attr { color: var(--code-str); }
+.hljs-comment { color: var(--code-cm); font-style: italic; }
+.hljs-number, .hljs-literal { color: var(--code-num); }
+.hljs-title, .hljs-name { color: #E0AFFF; }
+.hljs-type { color: #89DDFF; }
+.hljs-variable { color: var(--code-fg); }
+.hljs-operator, .hljs-punctuation { color: var(--ink-3); }
+
+/* tables */
+.prose table { border-collapse: collapse; width: 100%; margin: 1rem 0 1.25rem; overflow-x: auto; display: block; }
+.prose th {
+  background: var(--bg-alt);
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ink-2);
+  padding: 0.5rem 0.75rem;
+  text-align: left;
+  border-bottom: 2px solid var(--border);
+}
+.prose td { padding: 0.5rem 0.75rem; border-bottom: 1px solid var(--border); font-size: 0.88rem; vertical-align: top; }
+.prose tr:last-child td { border-bottom: none; }
+
+/* ── Chapter nav ──────────────────────────────────────────────────────────── */
+.ch-nav {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 3rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--border);
+}
+.ch-nav-link {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  text-decoration: none;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  background: var(--surface);
+  min-width: 0;
+  flex: 1;
+  max-width: 46%;
+  transition: border-color 0.15s, transform 0.1s;
+}
+.ch-nav-link:hover { border-color: var(--accent); transform: translateY(-1px); }
+.ch-nav-link.next { text-align: right; }
+.ch-nav-label { font-size: 0.7rem; color: var(--ink-3); text-transform: uppercase; letter-spacing: 0.06em; }
+.ch-nav-title { font-size: 0.85rem; font-weight: 500; color: var(--ink); }
+
+/* ── Loading / error states ───────────────────────────────────────────────── */
+.state-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  min-height: 40vh;
+  color: var(--ink-3);
+}
+.state-box p { margin: 0; font-size: 0.9rem; }
+.spinner {
+  width: 28px; height: 28px;
+  border: 2px solid var(--border);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ── Sidebar overlay (mobile) ─────────────────────────────────────────────── */
+.sidebar-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.4);
+  z-index: 90;
+}
+
+/* ── Mobile ───────────────────────────────────────────────────────────────── */
+@media (max-width: 720px) {
+  .menu-btn { display: flex; }
+  .sidebar {
+    transform: translateX(-100%);
+    transition: transform 0.22s ease;
+    z-index: 95;
+  }
+  .sidebar.open { transform: translateX(0); }
+  .sidebar-overlay.open { display: block; }
+  .main { margin-left: 0; }
+  .topbar-title { display: none; }
+  .ch-nav { flex-direction: column; }
+  .ch-nav-link { max-width: 100%; }
+  .ch-nav-link.next { text-align: left; }
+}
+</style>
+
+<!-- ── Topbar ─────────────────────────────────────────────────────────────── -->
+<header class="topbar">
+  <button class="topbar-btn menu-btn" id="menu-btn" aria-label="Menu">☰</button>
+  <a class="topbar-brand" href="index.html"><span>✦</span> first</a>
+  <div class="topbar-sep"></div>
+  <span class="topbar-title" id="topbar-title">Book</span>
+  <div class="topbar-actions">
+    <a class="topbar-btn" href="index.html#book">← All chapters</a>
+  </div>
+</header>
+
+<div class="sidebar-overlay" id="overlay"></div>
+
+<!-- ── Shell ──────────────────────────────────────────────────────────────── -->
+<div class="shell">
+
+  <!-- sidebar nav -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-part">Part I — The Language</div>
+    <a class="nav-link" href="?ch=chapter-01-getting-started"          data-ch="chapter-01-getting-started"><span class="nav-num">01</span>Getting Started</a>
+    <a class="nav-link" href="?ch=chapter-02-functions-and-interactions" data-ch="chapter-02-functions-and-interactions"><span class="nav-num">02</span>Functions and Interactions</a>
+    <a class="nav-link" href="?ch=chapter-03-modules-import-export"     data-ch="chapter-03-modules-import-export"><span class="nav-num">03</span>Modules, Import, Export</a>
+    <a class="nav-link" href="?ch=chapter-04-basic-types-expressions-type-inference" data-ch="chapter-04-basic-types-expressions-type-inference"><span class="nav-num">04</span>Basic Types and Expressions</a>
+    <a class="nav-link" href="?ch=chapter-05-control-flow"              data-ch="chapter-05-control-flow"><span class="nav-num">05</span>Control Flow</a>
+    <a class="nav-link" href="?ch=chapter-06-records-and-pattern-matching" data-ch="chapter-06-records-and-pattern-matching"><span class="nav-num">06</span>Records and Pattern Matching</a>
+    <a class="nav-link" href="?ch=chapter-07-Intro-to-generic-types"    data-ch="chapter-07-Intro-to-generic-types"><span class="nav-num">07</span>Generic Types</a>
+    <a class="nav-link" href="?ch=chapter-08-recursion"                 data-ch="chapter-08-recursion"><span class="nav-num">08</span>Recursion</a>
+    <a class="nav-link" href="?ch=chapter-09-interfaces"                data-ch="chapter-09-interfaces"><span class="nav-num">09</span>Interfaces</a>
+    <a class="nav-link" href="?ch=chapter-10-array-functions"           data-ch="chapter-10-array-functions"><span class="nav-num">10</span>Arrays</a>
+    <a class="nav-link" href="?ch=chapter-11-date-functions"            data-ch="chapter-11-date-functions"><span class="nav-num">11</span>Date and Math</a>
+    <a class="nav-link" href="?ch=chapter-12-dependent-types"           data-ch="chapter-12-dependent-types"><span class="nav-num">12</span>Dependent Types</a>
+    <a class="nav-link" href="?ch=chapter-13-refinement-types"          data-ch="chapter-13-refinement-types"><span class="nav-num">13</span>Refinement Types</a>
+    <a class="nav-link" href="?ch=chapter-14-higher-kinded-types"       data-ch="chapter-14-higher-kinded-types"><span class="nav-num">14</span>Higher-Kinded Types</a>
+    <a class="nav-link" href="?ch=chapter-15-building-libraries"        data-ch="chapter-15-building-libraries"><span class="nav-num">15</span>Building Libraries</a>
+
+    <div class="sidebar-part">Part II — Theorem Proving</div>
+    <a class="nav-link" href="?ch=chapter-16-intro-theorem-proving"     data-ch="chapter-16-intro-theorem-proving"><span class="nav-num">16</span>Intro to Theorem Proving</a>
+    <a class="nav-link" href="?ch=chapter-17-basic-tactics"             data-ch="chapter-17-basic-tactics"><span class="nav-num">17</span>Basic Tactics</a>
+    <a class="nav-link" href="?ch=chapter-18-advanced-tactics"          data-ch="chapter-18-advanced-tactics"><span class="nav-num">18</span>Advanced Tactics</a>
+    <a class="nav-link" href="?ch=chapter-19-proving-programs"          data-ch="chapter-19-proving-programs"><span class="nav-num">19</span>Proving Your Programs</a>
+    <a class="nav-link" href="?ch=chapter-20-axioms-and-sorry"          data-ch="chapter-20-axioms-and-sorry"><span class="nav-num">20</span>Axioms and @[simp]</a>
+    <a class="nav-link" href="?ch=chapter-21-math-stdlib"               data-ch="chapter-21-math-stdlib"><span class="nav-num">21</span>Math Standard Library</a>
+    <a class="nav-link" href="?ch=chapter-22-type-classes-proofs"       data-ch="chapter-22-type-classes-proofs"><span class="nav-num">22</span>Type Classes in Proofs</a>
+    <a class="nav-link" href="?ch=chapter-23-contributing-to-mathlib"   data-ch="chapter-23-contributing-to-mathlib"><span class="nav-num">23</span>Contributing to first-mathlib</a>
+    <a class="nav-link" href="?ch=chapter-24-termination"               data-ch="chapter-24-termination"><span class="nav-num">24</span>Termination and Total Functions</a>
+
+    <div class="sidebar-part">Appendices</div>
+    <a class="nav-link" href="?ch=appendix-A-math-functions"            data-ch="appendix-A-math-functions"><span class="nav-num">A</span>Math Functions</a>
+    <a class="nav-link" href="?ch=appendix-B-arraybuf"                  data-ch="appendix-B-arraybuf"><span class="nav-num">B</span>ArrayBuf</a>
+    <a class="nav-link" href="?ch=appendix-C-monadic-operators"         data-ch="appendix-C-monadic-operators"><span class="nav-num">C</span>Monadic Operators</a>
+    <a class="nav-link" href="?ch=appendix-D-type-reference"            data-ch="appendix-D-type-reference"><span class="nav-num">D</span>Type Reference</a>
+    <a class="nav-link" href="?ch=appendix-E-concurrency-and-async"     data-ch="appendix-E-concurrency-and-async"><span class="nav-num">E</span>Concurrency and Async</a>
+    <a class="nav-link" href="?ch=appendix-F-json-parser"               data-ch="appendix-F-json-parser"><span class="nav-num">F</span>Case Study: JSON Parser</a>
+  </aside>
+
+  <!-- main reading area -->
+  <main class="main">
+    <div class="article-wrap">
+      <div id="content" class="prose">
+        <div class="state-box"><div class="spinner"></div><p>Loading chapter…</p></div>
+      </div>
+    </div>
+  </main>
+
+</div>
+
+<script>
+(function () {
+  /* ── Chapter index (same order as sidebar) ──────────────────────────────── */
+  const CHAPTERS = [
+    'chapter-01-getting-started',
+    'chapter-02-functions-and-interactions',
+    'chapter-03-modules-import-export',
+    'chapter-04-basic-types-expressions-type-inference',
+    'chapter-05-control-flow',
+    'chapter-06-records-and-pattern-matching',
+    'chapter-07-Intro-to-generic-types',
+    'chapter-08-recursion',
+    'chapter-09-interfaces',
+    'chapter-10-array-functions',
+    'chapter-11-date-functions',
+    'chapter-12-dependent-types',
+    'chapter-13-refinement-types',
+    'chapter-14-higher-kinded-types',
+    'chapter-15-building-libraries',
+    'chapter-16-intro-theorem-proving',
+    'chapter-17-basic-tactics',
+    'chapter-18-advanced-tactics',
+    'chapter-19-proving-programs',
+    'chapter-20-axioms-and-sorry',
+    'chapter-21-math-stdlib',
+    'chapter-22-type-classes-proofs',
+    'chapter-23-contributing-to-mathlib',
+    'chapter-24-termination',
+    'appendix-A-math-functions',
+    'appendix-B-arraybuf',
+    'appendix-C-monadic-operators',
+    'appendix-D-type-reference',
+    'appendix-E-concurrency-and-async',
+    'appendix-F-json-parser',
+  ];
+
+  /* Readable titles from sidebar links */
+  function getTitle(ch) {
+    const el = document.querySelector('[data-ch="' + ch + '"]');
+    if (!el) return ch;
+    return el.textContent.replace(/^\d+|^[A-F]/, '').trim();
+  }
+
+  /* ── Configure marked ───────────────────────────────────────────────────── */
+  marked.setOptions({
+    gfm: true,
+    breaks: false,
+    highlight: null,
+  });
+
+  /* custom renderer — open external links in new tab */
+  const renderer = new marked.Renderer();
+  renderer.link = function (href, title, text) {
+    const external = href && (href.startsWith('http://') || href.startsWith('https://'));
+    const attrs = external ? ' target="_blank" rel="noopener"' : '';
+    const t = title ? ' title="' + title + '"' : '';
+    return '<a href="' + href + '"' + t + attrs + '>' + text + '</a>';
+  };
+  marked.use({ renderer });
+
+  /* ── Highlight code blocks after rendering ──────────────────────────────── */
+  function highlightAll() {
+    document.querySelectorAll('pre code').forEach(block => {
+      /* treat unlabelled or "first" blocks as the First language */
+      const cls = block.className;
+      if (!cls || cls === 'language-first') {
+        block.className = 'language-plaintext';
+        hljs.highlightElement(block);
+        /* re-apply First-specific coloring heuristically */
+        block.innerHTML = block.innerHTML
+          .replace(/\b(function|interaction|theorem|axiom|type|let|var|if|else|for|in|return|import|export|module|extern|match|with|by|sorry|have|show|from|total|decreasing|mutual|infixl|infixr|class|instance|where|fun|and|or|not|true|false|null)\b/g,
+            '<span class="hljs-keyword">$1</span>')
+          .replace(/\b(Int|Float|Bool|String|Char|Unit|Array|Vec|Fin|Option|Result|List|Nat|Real|Rat)\b/g,
+            '<span class="hljs-type">$1</span>')
+          .replace(/(\/\/[^\n]*)/g, '<span class="hljs-comment">$1</span>')
+          .replace(/("(?:[^"\\]|\\.)*")/g, '<span class="hljs-string">$1</span>');
+      } else {
+        hljs.highlightElement(block);
+      }
+    });
+  }
+
+  /* ── Load and render a chapter ──────────────────────────────────────────── */
+  function loadChapter(ch) {
+    const idx = CHAPTERS.indexOf(ch);
+    const content = document.getElementById('content');
+
+    content.innerHTML = '<div class="state-box"><div class="spinner"></div><p>Loading…</p></div>';
+
+    fetch('book/' + ch + '.md')
+      .then(r => {
+        if (!r.ok) throw new Error('Chapter not found (' + r.status + ')');
+        return r.text();
+      })
+      .then(md => {
+        /* Render markdown */
+        content.innerHTML = '<div class="prose">' + marked.parse(md) + '</div>';
+        highlightAll();
+
+        /* Prev / Next */
+        const prev = idx > 0 ? CHAPTERS[idx - 1] : null;
+        const next = idx < CHAPTERS.length - 1 ? CHAPTERS[idx + 1] : null;
+        if (prev || next) {
+          const nav = document.createElement('div');
+          nav.className = 'ch-nav';
+          nav.innerHTML =
+            (prev ? '<a class="ch-nav-link prev" href="?ch=' + prev + '"><span class="ch-nav-label">← Previous</span><span class="ch-nav-title">' + getTitle(prev) + '</span></a>' : '<span></span>') +
+            (next ? '<a class="ch-nav-link next" href="?ch=' + next + '"><span class="ch-nav-label">Next →</span><span class="ch-nav-title">' + getTitle(next) + '</span></a>' : '<span></span>');
+          content.appendChild(nav);
+        }
+
+        /* Update page title and topbar */
+        const h1 = content.querySelector('h1');
+        const title = h1 ? h1.textContent : getTitle(ch);
+        document.title = title + ' — First Book';
+        document.getElementById('topbar-title').textContent = title;
+
+        /* Mark active sidebar link */
+        document.querySelectorAll('.nav-link').forEach(a => a.classList.remove('active'));
+        const active = document.querySelector('[data-ch="' + ch + '"]');
+        if (active) {
+          active.classList.add('active');
+          active.scrollIntoView({ block: 'nearest' });
+        }
+
+        /* Scroll to top */
+        window.scrollTo(0, 0);
+      })
+      .catch(err => {
+        content.innerHTML =
+          '<div class="state-box">' +
+          '<p style="font-size:1.1rem;color:var(--ink)">Chapter not found</p>' +
+          '<p>' + err.message + '</p>' +
+          '<p><a href="index.html#book" style="color:var(--blue)">← Back to book index</a></p>' +
+          '</div>';
+        document.title = 'First Book';
+        document.getElementById('topbar-title').textContent = 'First Book';
+      });
+  }
+
+  /* ── Routing: read ?ch= param ───────────────────────────────────────────── */
+  function getChapterFromURL() {
+    return new URLSearchParams(window.location.search).get('ch');
+  }
+
+  function navigate(ch) {
+    if (!ch || !CHAPTERS.includes(ch)) ch = CHAPTERS[0];
+    history.pushState({ ch }, '', '?ch=' + ch);
+    loadChapter(ch);
+  }
+
+  /* Handle browser back/forward */
+  window.addEventListener('popstate', e => {
+    const ch = e.state && e.state.ch ? e.state.ch : getChapterFromURL() || CHAPTERS[0];
+    loadChapter(ch);
+  });
+
+  /* Intercept sidebar link clicks for SPA navigation */
+  document.querySelectorAll('.nav-link').forEach(a => {
+    a.addEventListener('click', e => {
+      e.preventDefault();
+      const ch = a.getAttribute('data-ch');
+      navigate(ch);
+      /* close mobile sidebar */
+      document.getElementById('sidebar').classList.remove('open');
+      document.getElementById('overlay').classList.remove('open');
+    });
+  });
+
+  /* Mobile menu */
+  document.getElementById('menu-btn').addEventListener('click', () => {
+    document.getElementById('sidebar').classList.toggle('open');
+    document.getElementById('overlay').classList.toggle('open');
+  });
+  document.getElementById('overlay').addEventListener('click', () => {
+    document.getElementById('sidebar').classList.remove('open');
+    document.getElementById('overlay').classList.remove('open');
+  });
+
+  /* Intercept prev/next nav links inside content (delegated) */
+  document.getElementById('content').addEventListener('click', e => {
+    const a = e.target.closest('.ch-nav-link');
+    if (!a) return;
+    e.preventDefault();
+    const ch = new URLSearchParams(a.href.split('?')[1]).get('ch');
+    if (ch) navigate(ch);
+  });
+
+  /* ── Initial load ───────────────────────────────────────────────────────── */
+  const initial = getChapterFromURL();
+  const ch = initial && CHAPTERS.includes(initial) ? initial : CHAPTERS[0];
+  history.replaceState({ ch }, '', '?ch=' + ch);
+  loadChapter(ch);
+})();
+</script>
