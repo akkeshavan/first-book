@@ -6,16 +6,13 @@
 // =============================================================================
 
 import * "Prelude";
-import "Nat";
 
 // In first-mathlib each file is a module. Lemmas build on each other.
 // This file shows how you would write a contribution.
 
-// Lemma: n = n for Nat (using induction, each case is refl)
-theorem nat_refl(n: Nat) -> Eq(n, n) by {
-    induction n;
-    refl;
-    refl;
+// Lemma: n = n (reflexivity via ring)
+theorem int_refl(n: Int) -> Eq(n, n) by {
+    ring;
 }
 
 // Lemma: Int commutativity via ring

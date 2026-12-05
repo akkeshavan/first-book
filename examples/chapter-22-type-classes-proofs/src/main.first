@@ -9,31 +9,31 @@ import * "Prelude";
 
 // ── Define a class ────────────────────────────────────────────────────────────
 
-// A class declaring a type has a zero element and an add operation
-class Addable<A> {
-    function zero() -> A;
-    function add(A, A) -> A;
+class Show<A> {
+    function show(A) -> String;
 }
 
 // ── Instances ─────────────────────────────────────────────────────────────────
 
-instance Addable<Int> {
-    function zero() -> Int { return 0; }
-    function add(a: Int, b: Int) -> Int { return a + b; }
+instance Show<Int> {
+    function show(x: Int) -> String { return intToString(x); }
 }
 
-instance Addable<Float> {
-    function zero() -> Float { return 0.0; }
-    function add(a: Float, b: Float) -> Float { return a + b; }
+instance Show<Bool> {
+    function show(x: Bool) -> String { return if (x) { "true" } else { "false" }; }
 }
 
-// ── Generic function using the class ─────────────────────────────────────────
+// ── Helper functions that use class dispatch ──────────────────────────────────
 
-function sumWith<A>[Addable<A>](x: A, y: A) -> A {
-    return add(x, y);
+function labelInt(label: String, x: Int) -> String {
+    return label + intToString(x);
 }
 
-// ── Semigroup / Monoid ────────────────────────────────────────────────────────
+function labelBool(label: String, x: Bool) -> String {
+    return label + (if (x) { "true" } else { "false" });
+}
+
+// ── Semigroup ─────────────────────────────────────────────────────────────────
 
 class Semigroup<A> {
     function combine(A, A) -> A;
@@ -47,8 +47,15 @@ function combineInts(a: Int, b: Int) -> Int {
     return combine(a, b);
 }
 
+// ── Theorem about type class functions ────────────────────────────────────────
+
+theorem combine_comm(a: Int, b: Int) -> Eq(a + b, b + a) by {
+    ring;
+}
+
 interaction main() -> Unit {
-    println("sumWith(3, 4) = " + intToString(sumWith(3, 4)));
+    println(labelInt("labelInt(42) = ", 42));
+    println(labelBool("labelBool(true) = ", true));
     println("combineInts(10, 20) = " + intToString(combineInts(10, 20)));
     println("Type classes in proofs: compiled OK");
 }

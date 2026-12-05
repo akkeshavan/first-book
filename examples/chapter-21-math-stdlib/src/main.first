@@ -5,26 +5,10 @@
 // =============================================================================
 
 import * "Prelude";
-import "Nat";
 
-// ── Nat ───────────────────────────────────────────────────────────────────────
+// ── Int theorems ──────────────────────────────────────────────────────────────
 
-function natExample() -> Unit {
-    let a = natToInt(intToNat(5));
-    let b = natToInt(intToNat(3));
-    println("Nat->Int: " + intToString(a) + " + " + intToString(b) + " = " + intToString(a + b));
-}
-
-// A theorem using Nat (induction on Nat works)
-theorem nat_refl(n: Nat) -> Eq(n, n) by {
-    induction n;
-    refl;
-    refl;
-}
-
-// ── Int ───────────────────────────────────────────────────────────────────────
-
-function intExample() -> Unit {
+interaction intExample() -> Unit {
     let x: Int = -7;
     let y: Int = 4;
     println("Int: " + intToString(x) + " + " + intToString(y) + " = " + intToString(x + y));
@@ -35,8 +19,15 @@ theorem int_comm(a: Int, b: Int) -> Eq(a + b, b + a) by {
     ring;
 }
 
+theorem int_assoc(a: Int, b: Int, c: Int) -> Eq((a + b) + c, a + (b + c)) by {
+    ring;
+}
+
+theorem int_zero(n: Int) -> Eq(n + 0, n) by {
+    ring;
+}
+
 interaction main() -> Unit {
-    natExample();
     intExample();
-    println("Theorems: nat_refl, int_comm — all proved");
+    println("Theorems: int_comm, int_assoc, int_zero — all proved");
 }

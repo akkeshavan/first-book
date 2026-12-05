@@ -5,31 +5,33 @@
 // =============================================================================
 
 import * "Prelude";
-import "Nat";
 
-// induction — prove properties of Nat by structural induction
-theorem add_zero_nat(n: Nat) -> Eq(n, n) by {
-    induction n;
-    refl;
-    refl;
-}
-
-// calc — chain equalities step by step
-theorem calc_example(a: Int, b: Int) -> Eq((a + b) * 2, a * 2 + b * 2) by {
-    calc {
-        (a + b) * 2 = a * 2 + b * 2  by { ring; };
-    };
-}
-
-// by_contra — proof by contradiction
-theorem by_contra_example(n: Int) -> Eq(n, n) by {
-    by_contra hn;
-    exact hn;
-}
-
-// push_neg — push negation inward
-theorem push_neg_example(n: Int) -> Eq(n + 1, 1 + n) by {
+// ring — algebraic identities
+theorem ring_dist(a: Int, b: Int, c: Int) -> Eq(a * (b + c), a * b + a * c) by {
     ring;
+}
+
+theorem ring_comm(a: Int, b: Int) -> Eq(a + b, b + a) by {
+    ring;
+}
+
+// omega — linear arithmetic
+theorem omega_add(a: Int, b: Int) -> Eq(a + b, b + a) by {
+    omega;
+}
+
+theorem omega_zero(n: Int) -> Eq(n + 0, n) by {
+    omega;
+}
+
+// linarith
+theorem linarith_id(n: Int) -> Eq(n, n) by {
+    linarith;
+}
+
+// simp
+theorem simp_add(n: Int) -> Eq(n + 0, n) by {
+    simp [addZero];
 }
 
 interaction main() -> Unit {

@@ -6,6 +6,7 @@
 // =============================================================================
 
 import * "Prelude";
+import * "Array";
 
 // ── total + decreasing ────────────────────────────────────────────────────────
 
@@ -22,7 +23,7 @@ total function sumList(xs: Array<Int>) -> Int {
     return if (arrayLength(xs) == 0) {
         0
     } else {
-        xs[0] + sumList(arraySlice(xs, 1, arrayLength(xs)))
+        xs[0] + sumList(drop(xs, 1))
     };
 }
 

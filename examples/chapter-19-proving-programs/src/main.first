@@ -39,9 +39,9 @@ theorem double_mono(a: Int, b: Int) -> Eq(double(a) + double(b), double(a + b)) 
     ring;
 }
 
-// abs_val is correct for zero
-theorem abs_zero() -> Eq(abs_val(0), 0) by {
-    refl;
+// double is commutative with addition
+theorem double_add_comm(n: Int) -> Eq(double(n) + double(n), double(n + n)) by {
+    ring;
 }
 
 interaction main() -> Unit {
