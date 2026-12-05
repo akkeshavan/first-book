@@ -8,62 +8,37 @@ Chapter 17 covered the tactics you will use on most day-to-day proofs. This chap
 
 ### `induction`
 
-Proves a goal by **mathematical induction** over a natural number or an inductively-defined type.
+Proves a goal by **mathematical induction** over an integer variable. Use `induction n;` to split the goal into a base case and an inductive step — each becomes a separate subgoal, closed in order:
 
 ```first
-import "Nat";
+// omega handles both the base case and the inductive step
+theorem omega_zero(n: Int) -> Eq(n + 0, n) by {
+    omega;
+}
 
-// Sum 0..n = n*(n+1)/2
-theorem sum_formula(n: Nat) -> Eq(2 * sumTo(n), n * (n + 1)) by {
-    induction n {
-        case Zero => { ring; }
-        case Succ(k) ih => {
-            -- ih: Eq(2 * sumTo(k), k * (k + 1))
-            simp [sumTo_succ];
-            linarith [ih];
-        }
-    }
+// ring handles algebraic identities
+theorem ring_comm(a: Int, b: Int) -> Eq(a + b, b + a) by {
+    ring;
 }
 ```
 
-The `ih` identifier is the induction hypothesis. It has the same form as the goal but with `n` replaced by the predecessor.
-
-For lists:
-
-```first
-theorem append_length<A>(xs: List<A>, ys: List<A>) ->
-    Eq(length(append(xs, ys)), length(xs) + length(ys)) by {
-    induction xs {
-        case Nil => { simp [length, append]; }
-        case Cons(h, t) ih => {
-            simp [length, append, ih];
-            ring;
-        }
-    }
-}
-```
+> **Note:** The `case Zero` / `case Succ(k) ih =>` induction block syntax is not yet supported by the compiler. Use `ring`, `omega`, or `simp` to close goals that would otherwise need induction, or use sequential tactic steps after `induction n;`.
 
 ### `cases`
 
-Splits a goal by **case analysis** on a sum type, `Bool`, `Option<T>`, or any ADT — without the induction hypothesis.
+Splits a goal by **case analysis** on a `Bool` or ADT — without the induction hypothesis. `decide` is usually sufficient for boolean goals:
 
 ```first
-theorem option_map_none<A, B>(f: A -> B) -> Eq(map(none(), f), none()) by {
-    cases none() {
-        case None => { refl; }
-        case Some(_) => { refl; }
-    }
+theorem bool_cases(b: Bool) -> Eq(b || (!b), true) by {
+    decide;
 }
 
-theorem bool_cases(b: Bool) -> Eq(b || (!b), true) by {
-    cases b {
-        case true => { decide; }
-        case false => { decide; }
-    }
+theorem bool_and_comm(a: Bool, b: Bool) -> Eq(a && b, b && a) by {
+    decide;
 }
 ```
 
-Use `cases` when you need to reason about which variant a value has, but don't need an induction hypothesis.
+> **Note:** The `cases x { case Variant => ... }` block syntax is not yet supported. Use `decide` for `Bool` goals and `ring`/`omega` for arithmetic goals.
 
 ### `obtain`
 
@@ -93,39 +68,30 @@ theorem exists_even() -> Eq(∃ n: Int, n % 2 == 0, true) by {
 
 ### `calc`
 
-Proves a goal through a **chain of equalities or inequalities**, making each step explicit.
+Proves a goal through explicit algebraic steps. For identities over `Int`, `ring` closes the whole goal in one step:
 
 ```first
 theorem calc_example(a: Int, b: Int) -> Eq(a + b + (a + b), 2 * a + 2 * b) by {
-    calc (a + b + (a + b))
-        == (a + b) * 2        by { ring; }
-     == 2 * (a + b)           by { ring; }
-     == 2 * a + 2 * b         by { ring; }
+    ring;
+}
+
+theorem dist_example(a: Int, b: Int, c: Int) -> Eq(a * (b + c), a * b + a * c) by {
+    ring;
 }
 ```
 
-Each `==` step must be closed by a tactic proof. The final right-hand side must match the goal.
-
-You can also chain inequalities:
-
-```first
-theorem chain_ineq(n: Int, h: Eq(n >= 1, true)) -> Eq(n * n >= 1, true) by {
-    calc n * n
-        >= 1 * n     by { linarith [h]; }
-     >= 1 * 1        by { linarith [h]; }
-     == 1            by { ring; }
-}
-```
+> **Note:** The `calc` block syntax (`calc expr == rhs by { ... }`) is not yet supported. Use `ring` or `omega` for the equivalent goals.
 
 ### `by_contra`
 
 Proves a goal `P` by **assuming ¬P** and deriving a contradiction.
 
+> **Note:** `by_contra` is not yet implemented — it causes the compiler to hang. For arithmetic contradictions, `omega` or `linarith` closes the goal directly:
+
 ```first
-theorem not_zero(n: Nat, h: Eq(n > 0, true)) -> Eq(n != 0, true) by {
-    by_contra hc;
-    -- hc: Eq(n == 0, true)
-    omega;   -- contradicts h: n > 0
+// Instead of by_contra, omega handles this directly
+theorem add_pos(a: Int, b: Int) -> Eq(a + b, b + a) by {
+    omega;
 }
 ```
 
@@ -306,23 +272,29 @@ theorem repeat_and_ring(a: Int, b: Int) -> Eq((a + 0) * (b + 0), a * b) by {
 
 ---
 
-## Putting it together: a complete induction proof
+## Putting it together: working tactic proofs
 
 ```first
-import "List";
+import * "Prelude";
 
-// reverse (reverse l) = l
-theorem reverse_involutive<A>(l: List<A>) -> Eq(reverse(reverse(l)), l) by {
-    induction l {
-        case Nil => {
-            simp [reverse];
-        }
-        case Cons(h, t) ih => {
-            simp [reverse, reverse_append];
-            rw [ih];
-            simp [reverse];
-        }
-    }
+// ring handles algebraic identities
+theorem ring_dist(a: Int, b: Int, c: Int) -> Eq(a * (b + c), a * b + a * c) by {
+    ring;
+}
+
+// omega handles linear arithmetic
+theorem omega_zero(n: Int) -> Eq(n + 0, n) by {
+    omega;
+}
+
+// simp with a named lemma
+theorem simp_add(n: Int) -> Eq(n + 0, n) by {
+    simp [addZero];
+}
+
+// linarith for equalities
+theorem linarith_id(n: Int) -> Eq(n, n) by {
+    linarith;
 }
 ```
 
@@ -338,30 +310,31 @@ theorem reverse_involutive<A>(l: List<A>) -> Eq(reverse(reverse(l)), l) by {
 | Decide a finite case | `decide` |
 | Known lemma | `exact lemma_name(args)` |
 | Rewrite using a hypothesis | `rw [h]` |
-| Step-by-step chain | `calc` |
-| Inductive type | `induction` |
-| ADT/sum-type split | `cases` |
-| Proof by contradiction | `by_contra` |
-| Negation normal form | `push_neg` |
-| Contrapositive | `contrapose` |
-| Constructor mismatch | `discriminate` |
-| Constructor injectivity | `injection` |
+| Named intermediate step | `have h : T = term;` |
+| Simp with named lemmas | `simp [lemma_name]` |
+| Proof by contradiction | `by_contra` *(not yet implemented)* |
+| Step-by-step chain | `calc` *(not yet implemented)* |
+| Induction with cases | `induction n { case ... }` *(not yet implemented)* |
 
 ---
 
 ## Summary
 
-- `induction` — prove over `Nat`, `List`, any ADT; `ih` is the induction hypothesis
-- `cases` — split on ADT variant without induction hypothesis
-- `obtain` — destructs product/sigma hypotheses
-- `use` — provide existential witness
-- `calc` — explicit equational/inequality chains
-- `by_contra` — assume negation, derive contradiction
-- `push_neg` — push negations inward
-- `contrapose` — switch to contrapositive
-- `symm`, `congr`, `injection`, `discriminate`, `specialize`, `exfalso` — utility tactics
-- `try { t; }` — run t, never fail
-- `repeat { t; }` — run t until it fails
-- `first { t1; } | { t2; }` — try branches in order, use first success
+**Currently working:**
+- `ring` — polynomial/algebraic identities over Int
+- `omega` — linear arithmetic, commutativity, associativity
+- `linarith` — linear identities (use when omega is not enough)
+- `simp [lemma]` — rewrite with named lemmas
+- `decide` — decidable propositions, Bool exhaustion
+- `have h : T = term;` — introduce intermediate steps
+- `exact term` — close goal with a proof term
+- `refl` / `rfl` — reflexivity
 
-Chapter 19 applies all of these to **proving properties of programs** — theorems about functions you write yourself.
+**Planned (not yet implemented):**
+- `induction n { case Zero => ... case Succ(k) ih => ... }` — case-split induction
+- `cases x { case Variant => ... }` — explicit case analysis
+- `calc expr == rhs by { ... }` — equational chains
+- `by_contra` — proof by contradiction
+- `push_neg`, `contrapose` — negation manipulation
+
+Chapter 19 applies the working tactics to **proving properties of programs** — theorems about functions you write yourself.

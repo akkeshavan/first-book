@@ -119,18 +119,14 @@ export theorem add_left_cancel(a: Int, b: Int, c: Int,
 
 ### Nat lemmas
 
-Most `Nat` lemmas use `induction n`:
+> **Note:** The inductive `Nat` type (`Zero | Succ(Nat)`) from `import "Nat"` is shadowed by the Prelude's `Nat` alias when you write `import * "Prelude"`. The `induction` tactic does not work on the Prelude alias. For integer arithmetic lemmas, use `Int` with `ring` or `omega` instead (see below).
+
+Most arithmetic lemmas that would use `Nat` induction can instead be proved with `ring` or `omega` over `Int`:
 
 ```first
-theorem add_succ(m: Nat, n: Nat) ->
-    Eq(add(m, Succ(n)), Succ(add(m, n))) by {
-    induction m {
-        case Zero   => { simp [add]; }
-        case Succ(k) ih => {
-            simp [add, ih];
-        }
-    }
-}
+theorem int_add_zero(n: Int) -> Eq(n + 0, n) by { ring; }
+theorem int_add_comm(a: Int, b: Int) -> Eq(a + b, b + a) by { ring; }
+theorem int_add_assoc(a: Int, b: Int, c: Int) -> Eq((a + b) + c, a + (b + c)) by { ring; }
 ```
 
 ### Int lemmas

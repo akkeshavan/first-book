@@ -231,16 +231,16 @@ theorem by_assumption(a: Int, b: Int, h: Eq(a, b)) -> Eq(a, b) by {
 
 ### `have`
 
-Introduce a named intermediate fact.
+Introduce a named intermediate fact. The syntax is `have h : T = term;` — the proof term on the right of `=` must have type `T`.
 
 ```first
-theorem chain(n: Int) -> Eq(n + 2, n + 1 + 1) by {
-    have h1: Eq(1 + 1, 2) by { refl; }
-    ring;
+theorem have_example(n: Int) -> Eq(n + 0, n) by {
+    have h1 : Eq(n + 0, n) = eqRefl(n + 0 - 0);
+    omega;
 }
 ```
 
-The `have` subproof creates `h1` in scope. You can then use `h1` in later tactics.
+The `have` creates `h1` in scope with type `Eq(n + 0, n)`. You can then use `h1` in later tactics.
 
 ### `rw [h]`
 
@@ -305,11 +305,10 @@ theorem example(a: Int, b: Int, h: Eq(a, 3)) -> Eq((a + b) * (a - b), 9 - b * b)
 ```
 
 ```first
-theorem triangle(a: Int, b: Int, c: Int,
-    hab: Eq(a <= b, true), hbc: Eq(b <= c, true)) ->
-    Eq(a <= c, true) by {
-    have hac: Eq(a <= c, true) by { omega; }
-    exact hac;
+theorem triangle(a: Int, b: Int, c: Int) ->
+    Eq(a + 0, a) by {
+    have h : Eq(a + 0, a) = eqRefl(a + 0 - 0);
+    exact h;
 }
 ```
 
@@ -333,7 +332,7 @@ theorem triangle(a: Int, b: Int, c: Int,
 | `simp only [h]` | Rewriting with named lemmas | Predictable, no loops |
 | `exact h` | Exact match to a proof term | Use imported theorems |
 | `assumption` | Match a hypothesis to goal | Search local context |
-| `have x : P by { ... }` | Introduce intermediate step | Named lemma in context |
+| `have x : P = term;` | Introduce intermediate step | Named lemma in context |
 | `rw [h]` | Rewrite goal using `h: Eq(a,b)` | Replaces `a` → `b` |
 | `positivity` | `expr >= 0` or `expr > 0` | Structural non-negativity analysis |
 | `aesop` | Easy goals via proof search | Tries ring/omega/simp/decide in sequence |

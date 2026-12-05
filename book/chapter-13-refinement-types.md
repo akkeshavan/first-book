@@ -1,6 +1,6 @@
 # Chapter 13: Refinement Types
 
-A **refinement type** is a type with an attached predicate: `{x: T | predicate(x)}`. Only values satisfying the predicate inhabit the type. First checks these predicates at **compile time** where possible, and injects runtime checks at system boundaries (function calls, return values) where compile-time verification isn't feasible.
+A **refinement type** is a type with an attached predicate: `{{ x: T where predicate(x) }}`. Only values satisfying the predicate inhabit the type. First checks these predicates at **compile time** where possible, and injects runtime checks at system boundaries (function calls, return values) where compile-time verification isn't feasible.
 
 Refinement types give you guarantees like "this function only accepts positive integers" or "this index is always in bounds" without needing `Option<T>` wrappers or defensive runtime checks scattered through your code.
 
@@ -9,14 +9,14 @@ Refinement types give you guarantees like "this function only accepts positive i
 ## Basic syntax
 
 ```first
-// A natural number: Int with the constraint n >= 0
-type Nat = {n: Int | n >= 0};
+// A non-negative integer
+type NonNeg = {{ n: Int where n >= 0 }};
 
-// A positive real: Float > 0
-type PositiveFloat = {x: Float | x > 0.0};
+// A positive integer
+type PositiveInt = {{ x: Int where x > 0 }};
 
-// A probability: Float in [0, 1]
-type Probability = {p: Float | p >= 0.0 && p <= 1.0};
+// A bounded index (must be in [0, 100))
+type BoundedIdx = {{ i: Int where i >= 0 && i < 100 }};
 ```
 
 ---
@@ -24,41 +24,41 @@ type Probability = {p: Float | p >= 0.0 && p <= 1.0};
 ## Refinements on function arguments
 
 ```first
-// safeDivide only accepts non-zero divisors
-function safeDivide(a: Float, b: {x: Float | x != 0.0}) -> Float {
+// safeDivide only accepts positive divisors
+function safeDivide(a: Int, b: {{ x: Int where x > 0 }}) -> Int {
     return a / b;
 }
 
-safeDivide(10.0, 2.0);    // OK: 2.0 != 0 — checked at compile time
-safeDivide(10.0, 0.0);    // ERROR: refinement violated: 0.0 is not != 0.0
+safeDivide(10, 2);    // OK: 2 > 0 — checked at compile time
+safeDivide(10, 0);    // ERROR: refinement violated: 0 is not > 0
 ```
 
-The error appears at the **call site**, not inside the function. The function body can assume `b != 0` without any runtime check.
+The error appears at the **call site**, not inside the function. The function body can assume `b > 0` without any runtime check.
 
 ---
 
 ## Refinements on return types
 
 ```first
-function abs(x: Int) -> {n: Int | n >= 0} {
+function abs(x: Int) -> {{ n: Int where n >= 0 }} {
     return if (x >= 0) { x } else { -x };
 }
 
-let n: {n: Int | n >= 0} = abs(-5);   // n = 5, guaranteed non-negative
+let n: {{ n: Int where n >= 0 }} = abs(-5);   // n = 5, guaranteed non-negative
 ```
 
 The compiler verifies the return value satisfies the refinement. Callers receive a type that carries the guarantee.
 
 ---
 
-## Nat — the most common refinement
+## NonNeg — the most common refinement
 
-`Nat` (natural numbers) is a built-in type alias for `{n: Int | n >= 0}`:
+`NonNeg` (non-negative integers) is a user-defined alias for `{{ n: Int where n >= 0 }}`:
 
 ```first
-import "Nat";
+type NonNeg = {{ n: Int where n >= 0 }};
 
-function factorial(n: Nat) -> Nat {
+function factorial(n: NonNeg) -> Int {
     return if (n == 0) { 1 } else { n * factorial(n - 1) };
 }
 
@@ -73,7 +73,7 @@ factorial(-1);   // ERROR: refinement violated at call site
 Refinements and dependent types work together. `Fin<n>` from Chapter 12 is essentially:
 
 ```first
-// Fin<n> is structurally: {i: Int | i >= 0 && i < n}
+// Fin<n> is structurally: {{ i: Int where i >= 0 && i < n }}
 ```
 
 Using `Fin<n>` as an index into `Vec<T, n>` gives you:
@@ -88,13 +88,13 @@ Using `Fin<n>` as an index into `Vec<T, n>` gives you:
 Refinement types form a natural subtype hierarchy:
 
 ```first
-// {n: Int | n > 0}  is a subtype of  {n: Int | n >= 0}
+// {{ n: Int where n > 0 }}  is a subtype of  {{ n: Int where n >= 0 }}
 // Because every n > 0 is also n >= 0
 
-function takesNat(n: {n: Int | n >= 0}) -> Int { return n; }
+function takesNonNeg(n: {{ n: Int where n >= 0 }}) -> Int { return n; }
 
-let pos: {n: Int | n > 0} = 5;
-takesNat(pos);   // OK: Int > 0 is a subtype of Int >= 0
+let pos: {{ n: Int where n > 0 }} = 5;
+takesNonNeg(pos);   // OK: Int > 0 is a subtype of Int >= 0
 ```
 
 The compiler inserts a subtype coercion automatically; you don't need explicit casts.
@@ -103,15 +103,7 @@ The compiler inserts a subtype coercion automatically; you don't need explicit c
 
 ## Float refinements
 
-```first
-function sqrt(x: {n: Float | n >= 0.0}) -> {n: Float | n >= 0.0} {
-    // body can assume x >= 0 — no NaN from negative sqrt
-    return __builtin_sqrt(x);
-}
-
-sqrt(4.0);    // OK: 4.0 >= 0
-sqrt(-1.0);   // ERROR at call site
-```
+> **Note:** Refinements on `Float` values are not yet fully supported by the compiler. For arithmetic safety constraints, use `Int` refinements (as shown in the examples above).
 
 ---
 
@@ -128,9 +120,9 @@ interaction main() -> Unit {
     let userInput: Int = 5;    // in real code: readInt()
     // userInput has type Int (unrestricted)
 
-    // Explicit coercion to Nat — compiler inserts a runtime check here
-    let n: Nat = userInput;    // runtime: panics if userInput < 0
-    println(intToString(factorial(n)));   // safe: n is definitely a Nat
+    // Explicit coercion to NonNeg — compiler inserts a runtime check here
+    let n: {{ n: Int where n >= 0 }} = userInput;    // runtime: panics if userInput < 0
+    println(intToString(factorial(n)));   // safe: n is definitely NonNeg
 }
 ```
 
@@ -145,7 +137,7 @@ interaction main() -> Unit {
     let x: Int = 4;    // in real code: readInt()
     if (x >= 0) {
         // Inside this branch, x is known to satisfy x >= 0
-        let n: Nat = x;    // no runtime check needed: compiler proved it
+        let n: {{ n: Int where n >= 0 }} = x;    // no runtime check needed: compiler proved it
         println(intToString(factorial(n)));
     } else {
         println("negative input");
@@ -159,13 +151,13 @@ interaction main() -> Unit {
 
 ```first
 // Even integers
-type Even = {n: Int | n % 2 == 0};
+type Even = {{ n: Int where n % 2 == 0 }};
 
 // Sorted arrays (checked structurally — may require proof)
-type SortedList = {xs: Array<Int> | isSorted(xs)};
+type SortedList = {{ xs: Array<Int> where isSorted(xs) }};
 
 // Email — only checked at runtime (non-computable statically)
-type Email = {s: String | isValidEmail(s)};
+type Email = {{ s: String where isValidEmail(s) }};
 ```
 
 For complex predicates (like `isSorted`), First falls back to runtime checks unless you provide a proof.
@@ -179,7 +171,7 @@ For complex predicates (like `isSorted`), First falls back to runtime checks unl
 | Constraint on | A type parameter | The value itself |
 | Typical use | Array length, index | Ranges, non-zero, sign |
 | Checked at | Compile time (always) | Compile time or runtime |
-| Syntax | `Vec<T, n>`, `Fin<n>` | `{x: T \| predicate}` |
+| Syntax | `Vec<T, n>`, `Fin<n>` | `{{ x: T where predicate }}` |
 
 For **structural invariants** (lengths, shapes), use dependent types. For **value constraints** (ranges, non-zero, ordering), use refinement types.
 
@@ -187,9 +179,9 @@ For **structural invariants** (lengths, shapes), use dependent types. For **valu
 
 ## Summary
 
-- `{x: T | p(x)}` — refine any type with a boolean predicate
+- `{{ x: T where p(x) }}` — refine any type with a boolean predicate
 - Violations are reported at the **call site** (not inside the function)
-- `Nat` is the most common refinement: `{n: Int | n >= 0}`
+- `NonNeg` is the most common refinement: `{{ n: Int where n >= 0 }}`
 - Refinements compose with dependent types (`Fin<n>`)
 - Compile-time for literal values; runtime for external input
 

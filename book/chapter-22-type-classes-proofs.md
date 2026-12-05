@@ -24,14 +24,11 @@ instance Show<Bool> {
         return if (x) { "true" } else { "false" };
     }
 }
-
-// Constrained generic function
-function display<A>[Show<A>](x: A) -> String {
-    return show(x);
-}
 ```
 
-Dispatch is resolved at compile time. The instance method `show` for `Show<Int>` compiles to IR name `__inst_Show_Int_show`; the call in `display` is monomorphised to the right mangled name.
+Dispatch is resolved at compile time. The instance method `show` for `Show<Int>` compiles to IR name `__inst_Show_Int_show`.
+
+> **Known limitation:** Generic functions that call a class method returning `String` (e.g. `function display<A>[Show<A>](x: A) -> String { return show(x); }`) currently generate invalid LLVM IR. Call the concrete conversion functions (`intToString`, `boolToString`) directly instead of dispatching through a `Show` class method.
 
 ---
 
