@@ -11,27 +11,26 @@ import * "Vec";
 
 // vec3 : Vec<Int, 3> — the type carries the length
 function makeVec3() -> Vec<Int, 3> {
-    return vecCons(10, vecCons(20, vecCons(30, vecNil)));
+    return [10, 20, 30];
 }
 
-// vecHead requires a Vec<T, n+1> — a Vec<T, 0> is rejected by the compiler
+// head requires a Vec<T, n+1> — a Vec<T, 0> is rejected by the compiler
 function firstElement() -> Int {
     let v = makeVec3();
-    return vecHead(v);     // safe: type guarantees v is non-empty
+    return head(v);     // safe: type guarantees v is non-empty
 }
 
 // A function that appends two typed vectors: Vec<T,m> + Vec<T,n> -> Vec<T,m+n>
 function combined() -> Vec<Int, 6> {
     let a = makeVec3();
     let b = makeVec3();
-    return vecAppend(a, b);
+    return vecConcat(a, b);
 }
 
 interaction main() -> Unit {
     let v = makeVec3();
-    println("Vec<Int,3>: " ++ vecToString(v));
-    println("Head: " ++ toString(firstElement()));
+    println("Vec<Int,3> length: " + intToString(arrayLength(v)));
+    println("Head: " + intToString(firstElement()));
     let c = combined();
-    println("Appended Vec<Int,6>: " ++ vecToString(c));
-    println("Length of combined: " ++ toString(vecLength(c)));
+    println("Appended Vec<Int,6> length: " + intToString(arrayLength(c)));
 }

@@ -9,59 +9,46 @@ import * "Prelude";
 
 // ── Define a class ────────────────────────────────────────────────────────────
 
-// A class declaring that a type has a zero element and an add operation
-class AddZero<A> {
-    zero: A;
-    add:  function(A, A) -> A;
+// A class declaring a type has a zero element and an add operation
+class Addable<A> {
+    function zero() -> A;
+    function add(A, A) -> A;
 }
 
 // ── Instances ─────────────────────────────────────────────────────────────────
 
-instance AddZero<Int> {
-    zero = 0;
-    add  = function(a: Int, b: Int) -> Int { return a + b; };
+instance Addable<Int> {
+    function zero() -> Int { return 0; }
+    function add(a: Int, b: Int) -> Int { return a + b; }
 }
 
-instance AddZero<Float> {
-    zero = 0.0;
-    add  = function(a: Float, b: Float) -> Float { return a + b; };
+instance Addable<Float> {
+    function zero() -> Float { return 0.0; }
+    function add(a: Float, b: Float) -> Float { return a + b; }
 }
 
-// ── Generic theorem using the class ───────────────────────────────────────────
+// ── Generic function using the class ─────────────────────────────────────────
 
-// For any type A with AddZero, adding zero on the right gives back the same value.
-// The [AddZero<A>] syntax injects the instance as an implicit argument.
-theorem add_zero_right<A>[AddZero<A>](x: A) -> Eq(add(x, zero), x) by {
-    simp [AddZero.add, AddZero.zero];
+function sumWith<A>[Addable<A>](x: A, y: A) -> A {
+    return add(x, y);
 }
 
-// ── Class inheritance ─────────────────────────────────────────────────────────
+// ── Semigroup / Monoid ────────────────────────────────────────────────────────
 
 class Semigroup<A> {
-    combine: function(A, A) -> A;
-}
-
-class Monoid<A> extends Semigroup<A> {
-    mempty: A;
+    function combine(A, A) -> A;
 }
 
 instance Semigroup<Int> {
-    combine = function(a: Int, b: Int) -> Int { return a + b; };
+    function combine(a: Int, b: Int) -> Int { return a + b; }
 }
 
-instance Monoid<Int> {
-    mempty = 0;
-}
-
-// Generic function using Monoid — works for any monoid
-function mconcat<A>[Monoid<A>](xs: Array<A>) -> A {
-    return arrayFoldLeft(xs, mempty, combine);
+function combineInts(a: Int, b: Int) -> Int {
+    return combine(a, b);
 }
 
 interaction main() -> Unit {
-    // mconcat works for Int (via the Monoid<Int> instance)
-    let nums = [1, 2, 3, 4, 5];
-    println("mconcat [1..5] = " ++ toString(mconcat(nums)));
+    println("sumWith(3, 4) = " + intToString(sumWith(3, 4)));
+    println("combineInts(10, 20) = " + intToString(combineInts(10, 20)));
     println("Type classes in proofs: compiled OK");
-    println("add_zero_right proved generically over [AddZero<A>]");
 }

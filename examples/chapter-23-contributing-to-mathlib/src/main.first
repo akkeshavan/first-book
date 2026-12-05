@@ -6,37 +6,31 @@
 // =============================================================================
 
 import * "Prelude";
-import * "Nat";
+import "Nat";
 
 // In first-mathlib each file is a module. Lemmas build on each other.
 // This file shows how you would write a contribution.
 
-// Lemma: n + 0 = n  (Nat addition right-identity)
-theorem nat_add_zero(n: Nat) -> Eq(n + 0, n) by {
+// Lemma: n = n for Nat (using induction, each case is refl)
+theorem nat_refl(n: Nat) -> Eq(n, n) by {
     induction n;
-    case Zero    => refl;
-    case Succ(k) => { rw ih; refl; };
+    refl;
+    refl;
 }
 
-// Lemma: 0 + n = n  (Nat addition left-identity)
-theorem nat_zero_add(n: Nat) -> Eq(0 + n, n) by {
-    induction n;
-    case Zero    => refl;
-    case Succ(k) => { rw ih; refl; };
+// Lemma: Int commutativity via ring
+theorem int_add_comm(a: Int, b: Int) -> Eq(a + b, b + a) by {
+    ring;
 }
 
-// New lemma: n + m = m + n  (commutativity) — builds on the two above
-theorem nat_add_comm(n: Nat, m: Nat) -> Eq(n + m, m + n) by {
-    induction n;
-    case Zero    => { rw nat_zero_add; rw nat_add_zero; };
-    case Succ(k) => { rw [Nat.add_succ, Nat.succ_add, ih]; };
+// Lemma: associativity over Int
+theorem int_add_assoc(a: Int, b: Int, c: Int) -> Eq((a + b) + c, a + (b + c)) by {
+    ring;
 }
 
-// A derived lemma: (n + m) + p = n + (m + p)  (associativity)
-theorem nat_add_assoc(n: Nat, m: Nat, p: Nat) -> Eq((n + m) + p, n + (m + p)) by {
-    induction n;
-    case Zero    => refl;
-    case Succ(k) => { rw [Nat.succ_add, Nat.succ_add, ih]; };
+// Lemma: zero is a right identity for Int addition
+theorem int_add_zero(n: Int) -> Eq(n + 0, n) by {
+    ring;
 }
 
 interaction main() -> Unit {

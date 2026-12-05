@@ -11,14 +11,14 @@ import * "Prelude";
 
 // `total` promises the compiler this function terminates on all inputs.
 // `decreasing n` names the measure that strictly decreases each call.
-total function factorial(n: Int) -> Int
-    decreasing n {
+total function factorial(n: Int) -> Int {
+    decreasing(n);
     return if (n <= 0) { 1 } else { n * factorial(n - 1) };
 }
 
 // Structural termination on a list via arrayLength
-total function sumList(xs: Array<Int>) -> Int
-    decreasing arrayLength(xs) {
+total function sumList(xs: Array<Int>) -> Int {
+    decreasing(arrayLength(xs));
     return if (arrayLength(xs) == 0) {
         0
     } else {
@@ -40,15 +40,15 @@ function isOdd(n: Int) -> Bool {
 
 // ── Fibonacci with explicit decreasing ───────────────────────────────────────
 
-total function fib(n: Int) -> Int
-    decreasing n {
+total function fib(n: Int) -> Int {
+    decreasing(n);
     return if (n <= 1) { n } else { fib(n - 1) + fib(n - 2) };
 }
 
 interaction main() -> Unit {
-    println("factorial(10) = " ++ toString(factorial(10)));
-    println("sumList [1..5] = " ++ toString(sumList([1, 2, 3, 4, 5])));
-    println("isEven(8) = " ++ toString(isEven(8)));
-    println("isOdd(7)  = " ++ toString(isOdd(7)));
-    println("fib(10)   = " ++ toString(fib(10)));
+    println("factorial(10) = " + intToString(factorial(10)));
+    println("sumList = " + intToString(sumList([1, 2, 3, 4, 5])));
+    println("isEven(8) = " + boolToString(isEven(8)));
+    println("isOdd(7)  = " + boolToString(isOdd(7)));
+    println("fib(10)   = " + intToString(fib(10)));
 }

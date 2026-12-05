@@ -31,10 +31,17 @@ export function stackPop<A>(s: Stack<A>) -> Stack<A> {
     };
 }
 
-export function stackTop<A>(s: Stack<A>) -> Option<A> {
+export function stackHasTop<A>(s: Stack<A>) -> Bool {
     return match s {
-        Empty      => None,
-        Push(x, _) => Some(x),
+        Empty      => false,
+        Push(_, _) => true,
+    };
+}
+
+export function stackPeek<A>(s: Stack<A>, default: A) -> A {
+    return match s {
+        Empty      => default,
+        Push(x, _) => x,
     };
 }
 
@@ -48,23 +55,25 @@ export function stackSize<A>(s: Stack<A>) -> Int {
 // ── Consumer (would live in src/main.first with `import * "Stack"`) ──────────
 
 interaction main() -> Unit {
-    let s0 = stackNew<Int>();
+    let s0: Stack<Int> = stackNew();
     let s1 = stackPush(s0, 10);
     let s2 = stackPush(s1, 20);
     let s3 = stackPush(s2, 30);
 
-    println("Size: " ++ toString(stackSize(s3)));
+    println("Size: " + intToString(stackSize(s3)));
 
-    match stackTop(s3) {
-        Some(x) => println("Top: " ++ toString(x)),
-        None    => println("Empty stack"),
+    if (stackHasTop(s3)) {
+        println("Top: " + intToString(stackPeek(s3, 0)));
+    } else {
+        println("Empty stack");
     };
 
     let s4 = stackPop(s3);
-    println("After pop, size: " ++ toString(stackSize(s4)));
+    println("After pop, size: " + intToString(stackSize(s4)));
 
-    match stackTop(s4) {
-        Some(x) => println("New top: " ++ toString(x)),
-        None    => println("Empty stack"),
+    if (stackHasTop(s4)) {
+        println("New top: " + intToString(stackPeek(s4, 0)));
+    } else {
+        println("Empty stack");
     };
 }
