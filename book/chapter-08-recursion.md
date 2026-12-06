@@ -26,7 +26,7 @@ We can define it recursively: “factorial of n is n times factorial of n−1, a
 From **examples/chapter-08-recursion/src/main.first**:
 
 ```first
-function factorial(n: Int) -> Int {
+function factorial(n: {n: Int | n >= 0}) -> Int {
     return if (n <= 1) {
         1
     } else {
@@ -51,7 +51,7 @@ A call is in **tail position** when it is the **last** thing the function does �
 **Tail call (tail position):**
 
 ```first
-function factTail(n: Int, acc: Int) -> Int {
+function factTail(n: {n: Int | n >= 0}, acc: Int) -> Int {
     return if (n <= 1) {
         acc
     } else {
@@ -77,7 +77,7 @@ When every path that leads to a recursive call does so in tail position, the com
 ## 3. Example 1 — Ordinary recursion: factorial (stack grows)
 
 ```first
-function factorial(n: Int) -> Int {
+function factorial(n: {n: Int | n >= 0}) -> Int {
     return if (n <= 1) {
         1
     } else {
@@ -95,14 +95,14 @@ function factorial(n: Int) -> Int {
 ## 4. Example 2 — Tail-recursive factorial (stack stays flat)
 
 ```first
-function factTail(n: Int, acc: Int) -> Int {
+function factTail(n: {n: Int | n >= 0}, acc: Int) -> Int {
     return if (n <= 1) {
         acc
     } else {
         factTail(n - 1, n * acc)
     };
 }
-function factorialTail(n: Int) -> Int {
+function factorialTail(n: {n: Int | n >= 0}) -> Int {
     return factTail(n, 1);
 }
 ```

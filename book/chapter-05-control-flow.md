@@ -38,7 +38,7 @@ let n = if (flag) {
 let kind = if (x < 0) { "negative" } else if (x > 0) { "positive" } else { "zero" };
 
 // Returning from a function
-function factorial(n: Int) -> Int {
+function factorial(n: {n: Int | n >= 0}) -> Int {
     return if (n <= 1) {
         1
     } else {

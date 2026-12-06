@@ -112,7 +112,7 @@ The compiler inserts a subtype coercion automatically; you don't need explicit c
 For values that come from outside the program (user input, file reads, network), the compiler can't verify refinements statically. It inserts a runtime check:
 
 ```first
-function factorial(n: Int) -> Int {
+function factorial(n: {n: Int | n >= 0}) -> Int {
     return if (n <= 1) { 1 } else { n * factorial(n - 1) };
 }
 
@@ -129,7 +129,7 @@ interaction main() -> Unit {
 You can also check explicitly:
 
 ```first
-function factorial(n: Int) -> Int {
+function factorial(n: {n: Int | n >= 0}) -> Int {
     return if (n <= 1) { 1 } else { n * factorial(n - 1) };
 }
 
