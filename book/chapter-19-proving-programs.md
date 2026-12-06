@@ -227,6 +227,30 @@ The compiler accepts and type-checks the statements even before the proofs exist
 
 ---
 
+## Totality: functions you prove about should terminate
+
+A theorem is only sound if every function it calls is **total** — guaranteed to terminate on all inputs. Mark any function you intend to prove about with `total function` and a `decreasing` measure:
+
+```first
+total function factorial(n: {n: Int | n >= 0}) -> Int {
+    decreasing(n);
+    return if (n <= 1) { 1 } else { n * factorial(n - 1) };
+}
+
+theorem factorial_pos(n: Nat) -> Eq(factorial(n) >= 1, true) by {
+    induction n;
+    simp [factorial];
+}
+```
+
+The `decreasing(n)` annotation tells the compiler that `n` strictly decreases at every recursive call — which is what makes the recursion terminate. Without `total`, the compiler trusts you; with it, the termination is verified.
+
+> **Coming soon:** the compiler will warn (and eventually error) when a `theorem` or `proof` block calls a function that is not marked `total`. Annotating now costs nothing and future-proofs your proofs.
+
+See **Chapter 24** for the full story: `decreasing` on structured types like `Vec` and `List`, mutual recursion workarounds, and the `@[total]` attribute form.
+
+---
+
 ## Summary
 
 - Write the function first; add theorems immediately after
@@ -235,5 +259,6 @@ The compiler accepts and type-checks the statements even before the proofs exist
 - `ring`, `omega`, `linarith` close arithmetic subgoals after unfolding
 - `sorry` lets you state theorems before you prove them — a valuable development workflow
 - Keep theorems co-located with the functions they describe
+- Mark functions used in theorems as `total function` — enforcement is coming; annotating now is free insurance
 
 Chapter 20 covers `axiom` declarations and `@[simp]` attributes in depth — the tools you need to build a proof library like first-mathlib.
