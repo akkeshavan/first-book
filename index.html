@@ -364,13 +364,14 @@ footer a:hover { color: var(--ink); }
       <span class="code-filename">factorial.first</span>
     </div>
     <pre class="code-body"><span class="cm">// Pure function — no I/O allowed inside</span>
-<span class="kw">function</span> <span class="nm">factorial</span>(n: <span class="ty">Int</span>) -> <span class="ty">Int</span> {
+<span class="kw">total function</span> <span class="nm">factorial</span>(n: <span class="ty">Nat</span>) -> <span class="ty">Nat</span> {
+  decreasing(n);
   <span class="kw">return</span> <span class="kw">if</span> (n &lt;= 0) { 1 }
          <span class="kw">else</span> { n * factorial(n - 1) };
 }
 
 <span class="cm">// Prove it correct — same language, same file</span>
-<span class="kw">theorem</span> <span class="nm">factorial_pos</span>(n: <span class="ty">Int</span>)
+<span class="kw">theorem</span> <span class="nm">factorial_pos</span>(n: <span class="ty">Nat</span>)
     -> <span class="ty">Eq</span>(factorial(n) > 0, <span class="kw">true</span>) <span class="kw">by</span> {
   induction n;
   ring;
