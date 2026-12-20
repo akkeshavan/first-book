@@ -406,3 +406,21 @@ First's syntax keeps the nat index inside the same `<...>` parameter list as ord
 - Type-level functions (experimental) — `typefun Buf<n> = Vec<Int, n>` — name a family of types parameterised by a nat
 
 Chapter 13 covers **refinement types**, which let you constrain values with arbitrary boolean predicates rather than just length invariants.
+
+---
+
+## Mechanized soundness of Vec<T,n>
+
+The `github.com/akkeshavan/first-self-verifier` repository contains a Lean 4
+proof that the `Vec<T,n>` typing rules are sound:
+
+- **`tVecLit`** — a literal `[e₁, …, eₙ]` with all elements of type `T` and
+  length `n` evaluates to a `Val.vec` list of length `n` whose elements all
+  satisfy `ValHasTy · T`.
+- **`tVecIdx`** — `v[i]` where `v: Vec<T,n>` and `0 ≤ i < n` always succeeds
+  and returns a value of type `T`.
+
+Both **preservation** (`preservation_fuel`) and **progress** (`progress_fuel`)
+are proved for these rules.  The key auxiliary lemma is `forall₂_to_vecHasTy`,
+which lifts an element-wise typing witness (`List.Forall₂ ValHasTy vs (List.replicate n τ)`)
+into the top-level `ValHasTy (Val.vec vs) (Ty.vec τ n)`.
