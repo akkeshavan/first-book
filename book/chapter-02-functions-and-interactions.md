@@ -95,12 +95,71 @@ A runnable version of this pattern is in **examples/chapter-02-functions-and-int
 
 ---
 
+## Composing functions and interactions
+
+Pure functions and interactions compose naturally. The recommended pattern is a **functional core, interaction shell**: most logic lives in `function`s; only the boundary (reading input, writing output, talking to a database) lives in `interaction`s.
+
+```first
+// Pure stages — independently verifiable.
+function parse(s: String) -> Option<Int> {
+    return if (s == "") { None() } else { Some(stringToInt(s)) };
+}
+
+function validate(n: Int) -> Option<Int> {
+    return if (n >= 0) { Some(n) } else { None() };
+}
+
+function formatResult(n: Int) -> String {
+    return "Result: " + intToString(n);
+}
+
+// Interaction composes them, owns the I/O.
+interaction processInput() -> Unit {
+    let raw = readLine();
+    let r   = parse(raw);
+    match r {
+        Some(n) => match validate(n) {
+            Some(v) => println(formatResult(v)),
+            None    => println("validation failed")
+        },
+        None => println("parse failed")
+    };
+    return;
+}
+```
+
+Each pure stage can be unit-tested without any I/O infrastructure. The interaction is the only part that needs a running terminal.
+
+### The function-colouring problem and its solution
+
+Consider a pure function `calculatePrice(product: Product) -> Float`. If you later need the tax rate from a database, there is pressure to make `calculatePrice` an interaction — which would force every caller to become an interaction too.
+
+The preferred solution is **dependency injection**: pass the tax rate as an argument instead.
+
+```first
+// Before: might be tempted to make this an interaction for the tax rate.
+function calculatePrice(product: Product, taxRate: Float) -> Float {
+    return product.price * (1.0 + taxRate);
+}
+
+// The interaction fetches the rate and passes it to the pure function.
+interaction computeFinalPrice(product: Product) -> Float {
+    let rate = getTaxRateFromDb();
+    return calculatePrice(product, rate);
+}
+```
+
+This keeps `calculatePrice` pure, testable, and verifiable. The interaction is thin: it fetches data, delegates to a pure function, and returns the result.
+
+---
+
 ## Rules at a glance
 
-1. **Functions** are pure: no **print**/ **println**, no mutable **var**, no **while** inside them. They can only call other **function**s.
-2. **Interactions** can do I/O, use **var** and **loop** (with `break`), and call both **function**s and other **interaction**s.
-3. The entry point of a program (e.g. **main**) must be an **interaction** so it can perform effects.
-4. Prefer **function** for most logic; use **interaction** when you need effects.
+1. **Functions** are pure: no `print`/`println`, no mutable `var`, no `while` inside them. They can only call other `function`s.
+2. **Interactions** can do I/O, use `var` and loops, and call both `function`s and other `interaction`s.
+3. The entry point (e.g. `main`) must be an `interaction`.
+4. Prefer `function` for most logic; use `interaction` only at the I/O boundary.
+5. Monadic operators (`>>=`, `>>`, `<$>`, `<*>`) are allowed in both — purity depends on the operand types.
 
 ---
 

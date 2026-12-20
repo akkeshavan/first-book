@@ -1,128 +1,148 @@
 # Appendix C: Monadic Operators
 
-First allows **monadic operators** (`>>=`, `>>`, `<$>`, `<*>`) **only inside interaction functions**. They let you chain effectful computations (I/O, optional values, etc.) in a clear way. Using them in a pure **function** is a compile-time error. This chapter explains the four operators and gives three runnable interactions that **main** invokes.
+First provides four **monadic operators** (`>>=`, `>>`, `<$>`, `<*>`) for composing computations in a clear, structural way. These operators are allowed in both `function` and `interaction` declarations. **Purity is determined by the operand types, not by the operator itself.**
+
+A chain of `>>=` over `Option<T>` values is entirely pure. A chain over I/O operations is effectful. The compiler enforces the purity boundary at the operand level — a pure function cannot call I/O built-ins regardless of how those calls are written.
 
 ---
 
-## 1. Why only in interactions?
+## 1. The four operators
 
-- **Pure functions** must stay side-effect free: same inputs → same output, no I/O or mutable state.
-- **Interactions** are where effects live. Monadic operators are a way to sequence and combine those effects.
-- Restricting these operators to interactions keeps the boundary between pure and effectful code explicit.
+The parser rewrites each operator into a function call. The Prelude provides `bind`, `fmap`, and `apply` for `Option<T>`.
 
----
+| Operator | Desugaring                                   | Meaning |
+|----------|----------------------------------------------|---------|
+| `>>=`    | `bind(m, f)`                                | Run `m`; pass its result to `f`; return the result of `f`. If `m` fails (None/Err), `f` is not called. |
+| `>>`     | `then(m, n)`                                | Run `m`, then `n`; return the result of `n`. Both are evaluated eagerly (safe for pure chains; see note). |
+| `<$>`    | `fmap(f, m)`                                | Apply pure function `f` to the value inside `m`, keeping the container type. |
+| `<*>`    | `apply(f, m)`                               | Applicative: apply a function inside a context to a value inside a context. |
 
-## 2. The four operators
-
-The parser rewrites each operator into an ordinary function call. Your code (or Prelude) must provide functions with the right names and types.
-
-| Operator | Name   | Desugaring     | Meaning |
-|----------|--------|-----------------|---------|
-| **>>=**  | bind   | **bind(a, f)**  | Run **a**, pass its result to **f**, return the result of **f**. |
-| **>>**   | then   | **then(a, b)**  | Run **a**, then run **b**, return the result of **b** (discard **a**’s result). |
-| **<\$>** | fmap   | **fmap(f, m)**  | Apply pure function **f** to the value inside the “container” **m** (e.g. **Option**). |
-| **<\*>** | apply  | **apply(f, m)** | Applicative apply: function and value both inside a context. |
-
-So when you write **a >> b**, the compiler turns it into **then(a, b)**. For that to type-check and run, **then** must be in scope (e.g. defined in your file or in an imported module) for the types of **a** and **b**.
+**Note on `>>`:** Both sides of `>>` are evaluated eagerly before `then` is called. For pure `Option`/`Result` chains this is safe — there are no side effects to sequence. For interaction chains, deferred sequencing (where the right side only executes if the left succeeds) will be a property of the future `Interaction<T>` type. The do-block already generates deferred continuations for `expr;` lines; infix `>>` will gain this behaviour when first-class interaction types land.
 
 ---
 
-## 3. Example 1: Chaining I/O with **>>** (then)
+## 2. Pure Option composition inside a `function`
 
-Use **then** when you want to run one effect after another and keep only the second result. For I/O, both sides often return **Unit**:
+Monadic operators are **not** restricted to interactions. The following is legal:
 
 ```first
-println("Step 1") >> println("Step 2") >> println("Step 3");
+function safeDivide(a: Int, b: Int) -> Option<Int> {
+  return if (b == 0) { None() } else { Some(a / b) };
+}
+
+function parsePositive(n: Int) -> Option<Int> {
+  return if (n > 0) { Some(n) } else { None() };
+}
+
+// Pure function using >>= — entirely legal.
+function calculateRatio(a: Int, b: Int) -> Option<Int> {
+  return parsePositive(b)
+      >>= function(divisor: Int) -> Option<Int> {
+            return safeDivide(a, divisor);
+          };
+}
 ```
 
-This runs the first **println**, then the second, then the third. The type of **>>** here is effectively **then(Unit, Unit) → Unit**: do the first action, then the second, return unit.
-
-**In the example project**, the interaction **runThenExample** does exactly this; **main** calls it first.
+`calculateRatio(100, 4)` returns `Some(25)`. `calculateRatio(100, 0)` returns `None` — the division is never attempted.
 
 ---
 
-## 4. Example 2: Chaining optional values with **>>=** (bind)
-
-Use **bind** when each step produces an optional value and you want to pass that value to the next step. If the first step is **None**, the whole chain is **None** without running the function.
+## 3. Lifting a pure function with `<$>` (fmap)
 
 ```first
-some(7) >>= function(x: Int) -> Option<Int> { return some(x * 2); }
+function doubleIfPresent(opt: Option<Int>) -> Option<Int> {
+  return (function(x: Int) -> Int { return x * 2; }) <$> opt;
+}
 ```
 
-So: take the value inside **some(7)**, apply the function to it, and return the resulting **Option**. Here the result is **some(14)**. If the left-hand side were **none()**, the whole expression would be **none()**.
-
-**In the example project**, the interaction **runBindExample** computes **some(7) >>= (*2)** and prints the result.
+`doubleIfPresent(Some(21))` returns `Some(42)`. `doubleIfPresent(None())` returns `None`.
 
 ---
 
-## 5. Example 3: Lifting a pure function with **<\$>** (fmap)
+## 4. Result error propagation
 
-Use **fmap** when you have a value inside a container (e.g. **Option**) and want to apply a **pure** function to that value, keeping the same container type.
+For `Result<T, E>`, use `andThen` and `mapResult` from the Prelude (2-parameter HKT dispatch for `>>=` is not yet supported for `Result`):
 
 ```first
-(function(x: Int) -> Int { return x + 100; }) <$> some(5)
+function parseInt(s: String) -> Result<Int, String> { ... }
+function requirePositive(n: Int) -> Result<Int, String> { ... }
+
+// Pure function: parse then validate.
+function parseAndValidate(s: String) -> Result<Int, String> {
+  return andThen(parseInt(s), requirePositive);
+}
 ```
 
-So: “inside **some(5)**, apply **x → x + 100**,” giving **some(105)**. If the option were **none()**, the result would stay **none()**.
-
-**In the example project**, the interaction **runFmapExample** does this and prints the result.
+Short-circuiting works automatically: if `parseInt` returns `Err(...)`, `requirePositive` is never called.
 
 ---
 
-## 6. Prelude provides bind and fmap for Option
+## 5. Mixed pipeline: pure stages, interaction boundary
 
-Since Prelude now ships `Functor<Option>`, `Applicative<Option>`, and `Monad<Option>`, you no
-longer need to define `bind` or `fmap` by hand for `Option`. The helpers `optionBind` and
-`optionMap` are in scope after `import * "Prelude"`.
+The recommended architecture keeps pure functions pure and delegates I/O to interactions:
 
-- **`optionBind(m, f)`** — Monad bind for `Option<A>`: if `Some(x)`, return `f(x)`; if `None`, return `None`.
-- **`optionMap(opt, f)`** — Functor map for `Option<A>`: applies `f` to the inner value.
+```first
+// Pure stages — independently verifiable.
+function parse(s: String) -> Option<Int>  { ... }
+function validate(n: Int) -> Option<Int>  { ... }
+function transform(n: Int) -> Int         { ... }
 
-You still need to define **`then`** yourself (or as a plain function) since `>>` desugars to
-`then(a, b)` and no built-in `then` exists for arbitrary `Unit` pairs.
+// Interaction owns the I/O boundary.
+interaction main() -> Unit {
+  let raw    = readLine();
+  let result = parse(raw) >>= validate;
+  match result {
+    Some(n) => println(intToString(transform(n))),
+    None    => println("invalid input")
+  };
+  return;
+}
+```
 
-For non-Option types (e.g. a hypothetical `IO<T>`), define your own `bind`, `fmap`, etc. and
-the monadic operators will desugar to them.
+The `>>=` chain is pure (over `Option<Int>`), so First verifies it in the pure fragment. Only `readLine` and `println` are interactions.
+
+---
+
+## 6. Prelude support
+
+After `import * "Prelude"`, the following free functions are in scope for `Option<T>`:
+
+| Function | Signature | Operator |
+|----------|-----------|----------|
+| `bind`   | `(Option<A>, A -> Option<B>) -> Option<B>` | `>>=` |
+| `fmap`   | `(A -> B, Option<A>) -> Option<B>` | `<$>` |
+| `apply`  | `(Option<A -> B>, Option<A>) -> Option<B>` | `<*>` |
+
+For `Result<T, E>`:
+
+| Function      | Signature | Meaning |
+|---------------|-----------|---------|
+| `andThen`     | `(Result<T,E>, T -> Result<U,E>) -> Result<U,E>` | bind / `>>=` equivalent |
+| `mapResult`   | `(Result<T,E>, T -> U) -> Result<U,E>` | fmap equivalent |
 
 ---
 
 ## 7. Summary
 
 | Concept | Detail |
-|--------|--------|
-| **Where allowed** | Monadic operators are **only** allowed in **interaction** functions. |
-| **>>=** | **bind(a, f)** — run **a**, pass result to **f**, return **f**’s result. |
-| **>>** | **then(a, b)** — run **a**, then **b**, return **b**’s result. |
-| **<\$>** | **fmap(f, m)** — apply **f** to the value inside **m**. |
-| **<\*>** | **apply(f, m)** — applicative apply (not used in this chapter’s examples). |
+|---------|--------|
+| **Where allowed** | Both `function` and `interaction`. Purity depends on operand types. |
+| `>>=` | Monadic bind — short-circuits on failure. |
+| `>>` | Monadic sequence — right side is deferred (not evaluated if left fails). |
+| `<$>` | Functor map — apply a pure function inside a container. |
+| `<*>` | Applicative — combine two context-wrapped values. |
+| **Option support** | `bind`, `fmap`, `apply` in Prelude. |
+| **Result support** | `andThen`, `mapResult` in Prelude. |
 
 ---
 
-## Runnable example: chapter-15-monadic-operators
+## Runnable example
 
-The project **examples/chapter-15-monadic-operators** contains:
-
-1. **then**, **bind**, and **fmap** — minimal implementations for **Unit** and **Option**.
-2. **runThenExample** — chains three **println**s with **>>**.
-3. **runBindExample** — uses **>>=** with **some(7)** and a doubling function.
-4. **runFmapExample** — uses **<\$>** to add 100 to the value in **some(5)**.
-5. **main** — calls all three interactions.
-
-From the repo root (with **FIRST_LIB_PATH** set so Prelude is found, e.g. via **fir** or **run-all-local.sh**):
+The project `examples/chapter-15-monadic-operators` demonstrates all three patterns. From the repo root:
 
 ```bash
 cd examples/chapter-15-monadic-operators
 fir run
 ```
 
-You should see output from all three examples: the three “Step” lines, then the bind result **Some(14)**, then the fmap result **Some(105)**.
-
----
-
-## Try it
-
-- Add a fourth interaction that uses **<\*>** (e.g. combine two **Option** values with a two-argument function) if your Prelude or helpers provide **apply** for **Option**.
-- Define **then** so it works with a hypothetical **IO&lt;T&gt;** type (e.g. **then(IO&lt;A&gt;, IO&lt;B&gt;) → IO&lt;B&gt;** that runs the first then the second).
-- Try using **>>=** or **<\$>** inside a **function** and confirm the compiler reports an error (monadic operators only in interactions).
-
-Monadic operators in First keep effects explicit and composable, while pure functions stay free of them.
+Expected output: pure Option chains, pure Result validation, and a mixed pipeline that reads from stdin.
