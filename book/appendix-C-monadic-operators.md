@@ -8,16 +8,16 @@ A chain of `>>=` over `Option<T>` values is entirely pure. A chain over I/O oper
 
 ## 1. The four operators
 
-The parser rewrites each operator into a function call. The Prelude provides `bind`, `fmap`, and `apply` for `Option<T>`.
+The parser rewrites each operator into a function call. The Prelude provides `bind`, `fmap`, and `apply` overloads for both `Option<T>` and `Result<T,E>`.
 
-| Operator | Desugaring                                   | Meaning |
-|----------|----------------------------------------------|---------|
-| `>>=`    | `bind(m, f)`                                | Run `m`; pass its result to `f`; return the result of `f`. If `m` fails (None/Err), `f` is not called. |
-| `>>`     | `then(m, n)`                                | Run `m`, then `n`; return the result of `n`. Both are evaluated eagerly (safe for pure chains; see note). |
-| `<$>`    | `fmap(f, m)`                                | Apply pure function `f` to the value inside `m`, keeping the container type. |
-| `<*>`    | `apply(f, m)`                               | Applicative: apply a function inside a context to a value inside a context. |
+| Operator | Desugaring                                              | Meaning |
+|----------|---------------------------------------------------------|---------|
+| `>>=`    | `bind(m, f)`                                           | Run `m`; pass its result to `f`; return the result of `f`. If `m` fails (None/Err), `f` is not called. |
+| `>>`     | `bind(m, function(_) { return n; })`                   | Run `m`; if it succeeds discard the value and run `n`. **`n` is deferred** — it is only evaluated if `m` succeeds. |
+| `<$>`    | `fmap(f, m)`                                           | Apply pure function `f` to the value inside `m`, keeping the container type. |
+| `<*>`    | `apply(f, m)`                                          | Applicative: apply a function inside a context to a value inside a context. |
 
-**Note on `>>`:** Both sides of `>>` are evaluated eagerly before `then` is called. For pure `Option`/`Result` chains this is safe — there are no side effects to sequence. For interaction chains, deferred sequencing (where the right side only executes if the left succeeds) will be a property of the future `Interaction<T>` type. The do-block already generates deferred continuations for `expr;` lines; infix `>>` will gain this behaviour when first-class interaction types land.
+**`>>` deferred semantics:** `a >> b` desugars to `bind(a, function(_) { return b; })`, not to `then(a, b)`. The right-hand side `b` is wrapped in a lambda and only evaluated when `a` produces a successful value. This means a short-circuiting monad (Option, Result) never evaluates `b` when `a` fails.
 
 ---
 
@@ -61,19 +61,25 @@ function doubleIfPresent(opt: Option<Int>) -> Option<Int> {
 
 ## 4. Result error propagation
 
-For `Result<T, E>`, use `andThen` and `mapResult` from the Prelude (2-parameter HKT dispatch for `>>=` is not yet supported for `Result`):
+`>>=` works for `Result<T,E>` exactly as it does for `Option<T>`. The Prelude provides `bind`/`fmap`/`apply` overloads for `Result`, so the compiler resolves the right overload from the first argument's type:
 
 ```first
 function parseInt(s: String) -> Result<Int, String> { ... }
 function requirePositive(n: Int) -> Result<Int, String> { ... }
+function doubleResult(n: Int) -> Result<Int, String> { return Ok(n * 2); }
 
-// Pure function: parse then validate.
+// >>= chains — pure function, error propagation automatic.
 function parseAndValidate(s: String) -> Result<Int, String> {
-  return andThen(parseInt(s), requirePositive);
+  return parseInt(s) >>= requirePositive;
+}
+
+// Multi-stage chain:
+function parseDoubleValidate(s: String) -> Result<Int, String> {
+  return parseInt(s) >>= doubleResult >>= requirePositive;
 }
 ```
 
-Short-circuiting works automatically: if `parseInt` returns `Err(...)`, `requirePositive` is never called.
+Short-circuiting is automatic: if `parseInt` returns `Err(...)`, the remaining stages are skipped and the error is threaded through. `andThen` from the Prelude is a named alias for the same operation and can be used interchangeably.
 
 ---
 
@@ -105,7 +111,9 @@ The `>>=` chain is pure (over `Option<Int>`), so First verifies it in the pure f
 
 ## 6. Prelude support
 
-After `import * "Prelude"`, the following free functions are in scope for `Option<T>`:
+After `import * "Prelude"`, the following free functions are in scope. The compiler resolves the right overload from the first argument's type:
+
+**Option overloads:**
 
 | Function | Signature | Operator |
 |----------|-----------|----------|
@@ -113,12 +121,15 @@ After `import * "Prelude"`, the following free functions are in scope for `Optio
 | `fmap`   | `(A -> B, Option<A>) -> Option<B>` | `<$>` |
 | `apply`  | `(Option<A -> B>, Option<A>) -> Option<B>` | `<*>` |
 
-For `Result<T, E>`:
+**Result overloads:**
 
-| Function      | Signature | Meaning |
-|---------------|-----------|---------|
-| `andThen`     | `(Result<T,E>, T -> Result<U,E>) -> Result<U,E>` | bind / `>>=` equivalent |
-| `mapResult`   | `(Result<T,E>, T -> U) -> Result<U,E>` | fmap equivalent |
+| Function | Signature | Operator |
+|----------|-----------|---------|
+| `bind`   | `(Result<T,E>, T -> Result<U,E>) -> Result<U,E>` | `>>=` |
+| `fmap`   | `(A -> B, Result<A,E>) -> Result<B,E>` | `<$>` |
+| `apply`  | `(Result<A->B,E>, Result<A,E>) -> Result<B,E>` | `<*>` |
+| `andThen` | `(Result<T,E>, T -> Result<U,E>) -> Result<U,E>` | alias for `bind` |
+| `mapResult` | `(Result<T,E>, T -> U) -> Result<U,E>` | non-operator fmap |
 
 ---
 
@@ -127,12 +138,12 @@ For `Result<T, E>`:
 | Concept | Detail |
 |---------|--------|
 | **Where allowed** | Both `function` and `interaction`. Purity depends on operand types. |
-| `>>=` | Monadic bind — short-circuits on failure. |
-| `>>` | Monadic sequence — right side is deferred (not evaluated if left fails). |
+| `>>=` | Monadic bind — short-circuits on failure. Works for `Option` and `Result`. |
+| `>>` | Monadic sequence — RHS wrapped in a thunk, only evaluated if LHS succeeds. |
 | `<$>` | Functor map — apply a pure function inside a container. |
 | `<*>` | Applicative — combine two context-wrapped values. |
-| **Option support** | `bind`, `fmap`, `apply` in Prelude. |
-| **Result support** | `andThen`, `mapResult` in Prelude. |
+| **Option support** | `bind`, `fmap`, `apply` overloads in Prelude. |
+| **Result support** | `bind`, `fmap`, `apply` overloads in Prelude (`andThen`/`mapResult` are aliases). |
 
 ---
 
