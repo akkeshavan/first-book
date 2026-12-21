@@ -1,86 +1,79 @@
 // =============================================================================
-// Chapter 15: Monadic operators in interactions (first-book)
+// Appendix C: Monadic operators — quick-reference examples
 // =============================================================================
-// Operators >>= (bind), >> (then), <$> (fmap), <*> (apply) are only allowed
-// in interaction functions. This file defines minimal then/bind/fmap and three
-// interactions that use them; main() invokes all three.
+// Operators >>= (bind), >> (then), <$> (fmap), <*> (apply).
+// All four work in both function and interaction blocks.
+// Prelude provides bind/fmap/apply for Option<T> and Result<T,E>.
 // =============================================================================
 
 import * "Prelude"
 
-// -----------------------------------------------------------------------------
-// Minimal implementations so the desugared operator calls resolve.
-// (Parser rewrites a >> b to then(a,b), m >>= f to bind(m,f), f <$> m to fmap(f,m).)
-// -----------------------------------------------------------------------------
-
-// then(a, b): run a then b; result is b's result.
-// Note: Unit (void) is not a first-class type in the IR, so we use a dummy Int for sequencing.
-// In a full implementation, the runtime would treat Unit specially for I/O sequencing.
-function then(a: Int, b: Int) -> Int {
-  return b;
+function safeDiv(a: Int, b: Int) -> Option<Int> {
+  return if (b == 0) { None() } else { Some(a / b) };
 }
 
-// bind(m, f): for Option — if m is Some(x), return f(x); if None, return None.
-function bind<A, B>(m: Option<A>, f: function(A) -> Option<B>) -> Option<B> {
-  return match m {
-    None => none(),
-    Some(x) => f(x)
-  };
-}
+function double(n: Int) -> Int { return n * 2; }
 
-// fmap(f, m): for Option — apply f to the value inside m, keep Option.
-function fmap<A, B>(f: function(A) -> B, m: Option<A>) -> Option<B> {
-  return match m {
-    None => none(),
-    Some(x) => some(f(x))
-  };
-}
-
-// -----------------------------------------------------------------------------
-// Example 1: Chain I/O with >> (then)
-// -----------------------------------------------------------------------------
-interaction runThenExample() -> Unit {
-  println("--- Example 1: then (>>) ---");
-  // Chain effectful steps: each step returns a dummy value, then passes to next. (Using 0 as placeholder for Unit.)
-  let _ = 0 >> 0 >> 0;
-  println("Step 1");
-  println("Step 2");
-  println("Step 3");
-  return;
-}
-
-// -----------------------------------------------------------------------------
-// Example 2: Optional value chain with >>= (bind)
-// -----------------------------------------------------------------------------
-interaction runBindExample() -> Unit {
-  println("--- Example 2: bind (>>=) ---");
-  let r: Option<Int> = some(7) >>= function(x: Int) -> Option<Int> { return some(x * 2); };
+// >> : sequence — discard left value, evaluate right only if left succeeds
+interaction demoThen() -> Unit {
+  let r: Option<Int> = Some(1) >> Some(42);
   match r {
-    Some(v) => println("  some(7) >>= (*2) = Some(" + intToString(v) + ")"),
-    None => println("  unexpected None")
+    Some(v) => println("Some(1) >> Some(42) = Some(" + intToString(v) + ")"),
+    None    => println("unexpected None")
+  };
+  let r2: Option<Int> = safeDiv(1, 0) >> Some(42);
+  match r2 {
+    Some(v) => println("unexpected Some: " + intToString(v)),
+    None    => println("safeDiv(1,0) >> Some(42) = None  (short-circuited)")
   };
   return;
 }
 
-// -----------------------------------------------------------------------------
-// Example 3: Lift a pure function with <$> (fmap)
-// -----------------------------------------------------------------------------
-interaction runFmapExample() -> Unit {
-  println("--- Example 3: fmap (<$>) ---");
-  let r: Option<Int> = (function(x: Int) -> Int { return x + 100; }) <$> some(5);
+// >>= : bind — unwrap and pass value to continuation; short-circuit on None
+interaction demoBind() -> Unit {
+  let r = Some(7) >>= function(x: Int) -> Option<Int> { return Some(x * 2); };
   match r {
-    Some(v) => println("  (+100) <$> some(5) = Some(" + intToString(v) + ")"),
-    None => println("  unexpected None")
+    Some(v) => println("Some(7) >>= (*2) = Some(" + intToString(v) + ")"),
+    None    => println("unexpected None")
+  };
+  let chain = Some(100) >>= function(a: Int) -> Option<Int> { return safeDiv(a, 4); }
+                        >>= function(b: Int) -> Option<Int> { return Some(b + 1); };
+  match chain {
+    Some(v) => println("Some(100) >>= /4 >>= +1 = Some(" + intToString(v) + ")"),
+    None    => println("unexpected None")
+  };
+  let failed = Some(0) >>= function(a: Int) -> Option<Int> { return safeDiv(10, a); }
+                       >>= function(b: Int) -> Option<Int> { return Some(b * 99); };
+  match failed {
+    Some(v) => println("unexpected Some: " + intToString(v)),
+    None    => println("Some(0) >>= /0 >>= ... = None  (short-circuited at divide)")
   };
   return;
 }
 
-// -----------------------------------------------------------------------------
-// main: run all three examples
-// -----------------------------------------------------------------------------
-interaction main() -> Unit {
-  runThenExample();
-  runBindExample();
-  runFmapExample();
+// <$> : fmap — lift a pure function into Option without unwrapping
+interaction demoFmap() -> Unit {
+  let r = double <$> Some(21);
+  match r {
+    Some(v) => println("double <$> Some(21) = Some(" + intToString(v) + ")"),
+    None    => println("unexpected None")
+  };
+  let n: Option<Int> = double <$> safeDiv(1, 0);
+  match n {
+    Some(v) => println("unexpected Some: " + intToString(v)),
+    None    => println("double <$> None = None  (passes through)")
+  };
+  return;
+}
+
+export interaction main() -> Unit {
+  println("=== >> (then / sequence) ===");
+  demoThen();
+  println("");
+  println("=== >>= (bind) ===");
+  demoBind();
+  println("");
+  println("=== <$> (fmap) ===");
+  demoFmap();
   return;
 }

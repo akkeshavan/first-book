@@ -12,40 +12,38 @@ import * "Prelude";
 
 // ── Library module (would live in src/Stack.first) ───────────────────────────
 
-module Stack;
+type Stack<A> = Empty | Push(A, Stack<A>);
 
-export type Stack<A> = Empty | Push(A, Stack<A>);
-
-export function stackNew<A>() -> Stack<A> {
+function stackNew<A>(sentinel: A) -> Stack<A> {
     return Empty;
 }
 
-export function stackPush<A>(s: Stack<A>, x: A) -> Stack<A> {
+function stackPush<A>(s: Stack<A>, x: A) -> Stack<A> {
     return Push(x, s);
 }
 
-export function stackPop<A>(s: Stack<A>) -> Stack<A> {
+function stackPop<A>(s: Stack<A>) -> Stack<A> {
     return match s {
         Empty      => Empty,
         Push(_, t) => t,
     };
 }
 
-export function stackHasTop<A>(s: Stack<A>) -> Bool {
+function stackHasTop<A>(s: Stack<A>) -> Bool {
     return match s {
         Empty      => false,
         Push(_, _) => true,
     };
 }
 
-export function stackPeek<A>(s: Stack<A>, default: A) -> A {
+function stackPeek<A>(s: Stack<A>, default: A) -> A {
     return match s {
         Empty      => default,
         Push(x, _) => x,
     };
 }
 
-export function stackSize<A>(s: Stack<A>) -> Int {
+function stackSize<A>(s: Stack<A>) -> Int {
     return match s {
         Empty      => 0,
         Push(_, t) => 1 + stackSize(t),
@@ -55,7 +53,7 @@ export function stackSize<A>(s: Stack<A>) -> Int {
 // ── Consumer (would live in src/main.first with `import * "Stack"`) ──────────
 
 interaction main() -> Unit {
-    let s0: Stack<Int> = stackNew();
+    let s0 = stackNew(0);
     let s1 = stackPush(s0, 10);
     let s2 = stackPush(s1, 20);
     let s3 = stackPush(s2, 30);
