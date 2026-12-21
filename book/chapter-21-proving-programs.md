@@ -1,4 +1,4 @@
-# Chapter 19: Proving Your Programs
+# Chapter 21: Proving Your Programs
 
 The payoff of learning theorem proving: you can state and verify **correctness properties of functions you write yourself**. This chapter walks through realistic examples — sorting, arithmetic, data structures — showing how to co-locate a function and its proof in the same file.
 
@@ -247,7 +247,7 @@ The `decreasing(n)` annotation tells the compiler that `n` strictly decreases at
 
 > **Coming soon:** the compiler will warn (and eventually error) when a `theorem` or `proof` block calls a function that is not marked `total`. Annotating now costs nothing and future-proofs your proofs.
 
-See **Chapter 24** for the full story: `decreasing` on structured types like `Vec` and `List`, mutual recursion workarounds, and the `@[total]` attribute form.
+See **Chapter 26** for the full story: `decreasing` on structured types like `Vec` and `List`, mutual recursion workarounds, and the `@[total]` attribute form.
 
 ---
 
@@ -261,4 +261,4 @@ See **Chapter 24** for the full story: `decreasing` on structured types like `Ve
 - Keep theorems co-located with the functions they describe
 - Mark functions used in theorems as `total function` — enforcement is coming; annotating now is free insurance
 
-Chapter 20 covers `axiom` declarations and `@[simp]` attributes in depth — the tools you need to build a proof library like first-mathlib.
+Chapter 22 covers `axiom` declarations and `@[simp]` attributes in depth — the tools you need to build a proof library like first-mathlib.

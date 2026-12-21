@@ -1,4 +1,4 @@
-# Chapter 24: Termination and Total Functions
+# Chapter 26: Termination and Total Functions
 
 By default, First functions may be recursive without proof of termination. When you want the **compiler to verify** that a function always terminates, use the `total` modifier together with a `decreasing` annotation.
 
@@ -216,4 +216,4 @@ First's `decreasing` is equivalent to Lean 4's `termination_by` for numeric meas
 - Mutual termination via `mutual` is not yet supported — use a combined function with a tag
 - **Mark every function used in a theorem as `total`** — enforcement in theorem/proof blocks is coming in an upcoming release; annotating now costs nothing and future-proofs your code
 
-Chapter 25 covers **metaprogramming** with the `macro` system and `quote`/splice.
+Chapter 27 covers **metaprogramming** with the `macro` system and `quote`/splice.

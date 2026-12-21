@@ -1,4 +1,4 @@
-# Chapter 17: Basic Tactics
+# Chapter 19: Basic Tactics
 
 A **tactic** is a proof-building command inside a `by { ... }` block. Each tactic transforms the current **proof goal** — the proposition you need to prove — into zero or more simpler subgoals. When no goals remain, the proof is complete.
 
@@ -346,4 +346,4 @@ theorem triangle(a: Int, b: Int, c: Int) ->
 - Tier 3 (`simp`, `exact`, `have`, `rw`) — structured reasoning
 - Tier 4 (`positivity`, `aesop`) — automated proof search
 
-Chapter 18 covers structural tactics (`induction`, `cases`, `calc`), classical-logic tactics, and tactic combinators (`try`, `repeat`, `first`).
+Chapter 20 covers structural tactics (`induction`, `cases`, `calc`), classical-logic tactics, and tactic combinators (`try`, `repeat`, `first`).

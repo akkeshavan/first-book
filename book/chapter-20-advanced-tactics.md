@@ -1,6 +1,6 @@
-# Chapter 18: Advanced Tactics
+# Chapter 20: Advanced Tactics
 
-Chapter 17 covered the tactics you will use on most day-to-day proofs. This chapter covers the tactics needed for **structural reasoning** (induction, case analysis), **classical logic** (proof by contradiction, contrapositive, negation pushing), and **tactic combinators** (`try`, `repeat`, `first`). These let you tackle recursive, non-constructive, and multi-branch proofs.
+Chapter 19 covered the tactics you will use on most day-to-day proofs. This chapter covers the tactics needed for **structural reasoning** (induction, case analysis), **classical logic** (proof by contradiction, contrapositive, negation pushing), and **tactic combinators** (`try`, `repeat`, `first`). These let you tackle recursive, non-constructive, and multi-branch proofs.
 
 ---
 
@@ -253,7 +253,7 @@ theorem auto_arith(a: Int, b: Int) -> Eq(a * b, b * a) by {
 }
 ```
 
-The `first` combinator is the core building block for user-defined automation tactics (see Chapter 20).
+The `first` combinator is the core building block for user-defined automation tactics (see Chapter 22).
 
 ### Combining combinators
 
@@ -337,4 +337,4 @@ theorem linarith_id(n: Int) -> Eq(n, n) by {
 - `by_contra` — proof by contradiction
 - `push_neg`, `contrapose` — negation manipulation
 
-Chapter 19 applies the working tactics to **proving properties of programs** — theorems about functions you write yourself.
+Chapter 21 applies the working tactics to **proving properties of programs** — theorems about functions you write yourself.

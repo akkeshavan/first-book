@@ -1,4 +1,4 @@
-# Chapter 15: Building Libraries and Packages
+# Chapter 17: Building Libraries and Packages
 
 Part I ends here — you now know the full First language: functions, types, generics, interfaces, type classes, dependent types, and refinements. This chapter covers how to **package** that knowledge into libraries others can install, and how to **consume** libraries others have built. First's package manager is called **fir**.
 
@@ -465,7 +465,7 @@ export theorem add_zero_right(n: Int) -> Eq(n + 0, n) by {
 
 **first-mathlib** is the community mathematics library — analogous to Lean's Mathlib. It contains lemmas about `Nat`, `Int`, `Real`, `Rat`, `Complex`, `Bool`, `Set`, `List`, and more.
 
-Part II of this book covers how to use first-mathlib for theorem proving, and Chapter 23 explains how to contribute new lemmas.
+Part II of this book covers how to use first-mathlib for theorem proving, and Chapter 25 explains how to contribute new lemmas.
 
 ---
 

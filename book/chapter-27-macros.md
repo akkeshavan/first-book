@@ -1,4 +1,4 @@
-# Chapter 25: Metaprogramming with Macros
+# Chapter 27: Metaprogramming with Macros
 
 First's macro system lets you write compile-time code transformations in
 ordinary First.  Macros run *before* type-checking and splice rewritten AST

@@ -1,4 +1,4 @@
-# Chapter 16: Introduction to Theorem Proving
+# Chapter 18: Introduction to Theorem Proving
 
 Part I treated First as a programming language. Part II uses it as a **proof assistant** — a tool for stating and machine-verifying mathematical theorems.
 
@@ -133,7 +133,7 @@ First's tactics are organised into five tiers, from simplest to most powerful:
 | 4 — Structural | `induction`, `cases`, `have`, `obtain` | Inductive proofs, case analysis |
 | 5 — Calc | `calc`, `by_contra`, `push_neg`, `contrapose` | Multi-step chains, classical logic |
 
-Chapter 17 covers Tiers 1–3 in depth. Chapter 18 covers Tiers 4–5.
+Chapter 19 covers Tiers 1–3 in depth. Chapter 20 covers Tiers 4–5.
 
 ---
 
@@ -205,4 +205,4 @@ theorem sq_nonneg(a: Int) -> Eq(a * a >= 0, true) by {
 - `sorry` — placeholder proof; always emits a warning
 - Five tiers of tactics, from `refl` to `calc` (Chapters 17–18)
 
-Chapter 17 dives into the first three tiers of tactics.
+Chapter 19 dives into the first three tiers of tactics.

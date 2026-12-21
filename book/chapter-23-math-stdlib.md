@@ -1,4 +1,4 @@
-# Chapter 21: The Math Standard Library
+# Chapter 23: The Math Standard Library
 
 The First standard library ships a set of mathematical modules in `lib/`. Each module provides types, operations, and proved/axiomatic theorems. Import any module with `import "ModuleName"`.
 
@@ -491,4 +491,4 @@ export theorem divides_self(a: Int) -> Eq(divides(a, a), true)
 
 Import a module with `import "ModuleName"`. Use its exported functions in your code, and use its exported theorems in your proofs via `exact`, `simp`, `apply`, and `rw`.
 
-Chapter 22 covers **type classes in proofs** — writing generic theorems that work over any type satisfying a class constraint (like `Ring` or `Ord`).
+Chapter 24 covers **type classes in proofs** — writing generic theorems that work over any type satisfying a class constraint (like `Ring` or `Ord`).

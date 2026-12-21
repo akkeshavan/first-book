@@ -1,4 +1,4 @@
-# Chapter 22: Type Classes in Proofs
+# Chapter 24: Type Classes in Proofs
 
 Type classes in First let you write **generic theorems** that hold for any type satisfying a given algebraic contract. This chapter covers how the `class`/`instance`/`[Constraint]` system works and how to use `lib/Algebra.first` — the implemented algebraic hierarchy — in your own proofs.
 
@@ -240,4 +240,4 @@ Good contributions to the Algebra hierarchy:
 - `lib/Algebra.first` ships Ring/Field/Ord/OrderedRing with Int and Float instances
 - Generic theorems constrain types with `<T>[ClassName<T>]` and use class method axioms
 
-Chapter 23 covers contributing lemmas and class instances to **first-mathlib**.
+Chapter 25 covers contributing lemmas and class instances to **first-mathlib**.

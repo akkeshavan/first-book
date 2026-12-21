@@ -1,4 +1,4 @@
-# Chapter 20: Axioms and @[simp]
+# Chapter 22: Axioms and @[simp]
 
 Two mechanisms let you build large proof libraries efficiently: **axioms** for foundational truths that cannot (or need not) be proved from first principles, and **@[simp]** attributes that teach the `simp` tactic new rewriting rules automatically.
 
@@ -304,4 +304,4 @@ theorem example3(P: Bool) -> Eq(P || !P, true) by { prop_auto; }
 - `tactic Name { body; }` — define a reusable tactic sequence; `export` to share via modules
 - `lib/Tactics.first` — standard automation tactics (`auto`, `full_auto`, `simp_ring`, etc.)
 
-Chapter 21 tours the First standard mathematics library — the axioms and lemmas that ship with the compiler.
+Chapter 23 tours the First standard mathematics library — the axioms and lemmas that ship with the compiler.

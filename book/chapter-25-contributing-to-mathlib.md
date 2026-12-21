@@ -1,4 +1,4 @@
-# Chapter 23: Contributing to first-mathlib
+# Chapter 25: Contributing to first-mathlib
 
 **first-mathlib** is the community mathematics library for First — analogous to Lean's Mathlib. It is a sibling repository at `github.com/first-lang/first-mathlib`. This chapter explains how to add new lemmas, use `axiom` stubs for work in progress, and submit pull requests.
 
@@ -257,4 +257,4 @@ first-mathlib follows the same design philosophy as Lean's Mathlib:
 - Add a test, update LEMMAS.md, open a PR
 - `@[simp]` for normalization lemmas; never merge `sorry`
 
-This is the last chapter of Part II. For the full language reference, see `docs/First-Language-Specification.md`. To build your own library, revisit Chapter 15.
+This is the last chapter of Part II. For the full language reference, see `docs/First-Language-Specification.md`. To build your own library, revisit Chapter 17.
