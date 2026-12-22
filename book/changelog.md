@@ -2,6 +2,51 @@
 
 ---
 
+## v0.7.1 — 2026-12-22
+
+### Algebraic Effect Handlers (Phase 2)
+
+v0.7.0 added effect row *annotations*. v0.7.1 adds effect *handlers*: pluggable, swappable implementations for every effect you declare.
+
+**`Handler<E>` type** — For any declared effect `E`, the type `Handler<E>` is a record of closures, one per operation. Build one like any other record:
+
+```first
+effect Logger {
+    logMsg(msg: String) -> Unit;
+    logError(msg: String) -> Unit;
+}
+
+let console: Handler<Logger> = {
+    logMsg:  function(msg: String) -> Unit { println("[LOG] " + msg); },
+    logError: function(msg: String) -> Unit { println("[ERR] " + msg); }
+};
+```
+
+**Explicit handler passing** — Pass the handler as a parameter for maximum transparency and testability:
+
+```first
+function runWithLogger(h: Handler<Logger>, name: String) -> String {
+    h.logMsg("Hello, " + name + "!");
+    return "done";
+}
+```
+
+**`withHandler(h, body)`** — Install a handler for a region of code. The runtime dispatches any effect op call inside `body` to `h`'s closures:
+
+```first
+let result = withHandler(console, function() -> String {
+    return processOrder("Alice");   // calls logMsg/logError inside
+});
+```
+
+The handler is thread-local and scoped: it activates when `body` starts and is automatically removed when `body` returns.
+
+**Handler stacking** — Nest `withHandler` calls to install multiple handlers for different effects simultaneously.
+
+See [Chapter 29 — Effect Handlers](chapter-29-effect-handlers.md) for the full guide with I/O wrapping and SQLite examples.
+
+---
+
 ## v0.7.0 — 2026-12-22
 
 ### Algebraic Effect Rows
