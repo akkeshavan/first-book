@@ -426,7 +426,7 @@ footer a:hover { color: var(--ink); }
     <div class="feat"><div class="feat-icon">🔒</div><h3>Built-in theorem prover</h3><p>Tactics like <code>ring</code>, <code>omega</code>, <code>linarith</code>, and <code>simp</code> let you prove properties of functions in the same source file — no separate proof tool.</p></div>
     <div class="feat"><div class="feat-icon">🧩</div><h3>Refinement types</h3><p>Annotate any parameter as <code>{x: T | predicate}</code>. The compiler checks call sites with Z3. Contracts live in the type, not in test files.</p></div>
     <div class="feat"><div class="feat-icon">🤖</div><h3>AI-powered errors</h3><p>Pass <code>--ai-errors</code> to get plain-English explanations of every type error from Claude, GPT-4o, DeepSeek, or Kimi — provider-agnostic, opt-in.</p></div>
-    <div class="feat"><div class="feat-icon">↔</div><h3>Effects made explicit</h3><p>Pure <code>function</code> vs side-effecting <code>interaction</code> is enforced by the type system. <code>Interaction&lt;T&gt;</code> is a first-class type; <code>&gt;&gt;</code> chains them into clean pipelines.</p></div>
+    <div class="feat"><div class="feat-icon">↔</div><h3>Algebraic effect rows</h3><p>Declare which effects an interaction may perform with <code>interaction&lt;IO, DB&gt;</code> syntax. The compiler rejects any effect leak at compile time. <code>--strict</code> enforces effect rows everywhere and bans <code>var</code> in pure functions.</p></div>
     <div class="feat"><div class="feat-icon">∀</div><h3>Dependent types</h3><p>Length-indexed vectors, sigma types, type-returning functions, universe polymorphism — without leaving the familiar C-style syntax.</p></div>
   </div>
 </section>
@@ -435,65 +435,67 @@ footer a:hover { color: var(--ink); }
 
 <section class="monadic-section">
   <div class="monadic-inner">
-    <div class="section-label">v0.6 — What's New</div>
-    <h2>Monadic code, simplified</h2>
-    <p style="color:var(--ink-2);max-width:60ch;line-height:1.65"><code class="monadic-note" style="background:var(--bg-alt)">Interaction&lt;T&gt;</code> is now a first-class type you can pass, store, and return. The new <code class="monadic-note" style="background:var(--bg-alt)">&gt;&gt;</code> operator sequences interactions without nesting — turning callback chains into a readable pipeline.</p>
+    <div class="section-label">v0.7 — What's New</div>
+    <h2>Algebraic effect rows</h2>
+    <p style="color:var(--ink-2);max-width:60ch;line-height:1.65">Declare exactly which effects an interaction is allowed to perform. The compiler enforces the annotation at compile time — any call to an operation outside the declared row is a type error. Add <code class="monadic-note" style="background:var(--bg-alt)">--strict</code> to require rows everywhere.</p>
     <div class="monadic-split">
       <div class="monadic-pane">
-        <span class="pane-label before">✕ Before</span>
+        <span class="pane-label before">Declare effects</span>
         <div class="code-window">
           <div class="code-titlebar">
             <span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span>
-            <span class="code-filename">pipeline_old.first</span>
+            <span class="code-filename">effects.first</span>
           </div>
-          <pre class="code-body"><span class="cm">// Manual bind — deeply nested</span>
-<span class="kw">interaction</span> <span class="nm">pipeline</span>() -> <span class="ty">String</span> {
+          <pre class="code-body"><span class="cm">// Named capability sets</span>
+<span class="kw">effect</span> <span class="ty">IO</span> {
+  readLine() -> <span class="ty">String</span>;
+  println(s: <span class="ty">String</span>) -> <span class="ty">Unit</span>;
+}
+
+<span class="kw">effect</span> <span class="ty">DB</span> {
+  query(sql: <span class="ty">String</span>) -> <span class="ty">String</span>;
+}
+
+<span class="cm">// Restricted to IO only — DB calls are errors</span>
+<span class="kw">interaction</span>&lt;<span class="ty">IO</span>&gt; <span class="nm">greet</span>() -> <span class="ty">Unit</span> {
+  println(<span class="str">"Hello!"</span>);
+}
+
+<span class="cm">// Needs both capabilities</span>
+<span class="kw">interaction</span>&lt;<span class="ty">IO</span>, <span class="ty">DB</span>&gt; <span class="nm">doWork</span>() -> <span class="ty">Unit</span> {
   <span class="kw">let</span> line = readLine();
-  <span class="kw">let</span> parsed = bindInteraction(
-    pureInteraction(line),
-    <span class="kw">function</span>(s: <span class="ty">String</span>) {
-      <span class="kw">return</span> parseAndValidate(s);
-    }
-  );
-  <span class="kw">let</span> result = bindInteraction(
-    parsed,
-    <span class="kw">function</span>(v: <span class="ty">Value</span>) {
-      <span class="kw">return</span> formatOutput(v);
-    }
-  );
-  <span class="kw">return</span> runInteraction(result);
+  println(query(line));
 }</pre>
         </div>
       </div>
       <div class="monadic-pane">
-        <span class="pane-label after">✓ After</span>
+        <span class="pane-label after">Compile-time enforcement</span>
         <div class="code-window">
           <div class="code-titlebar">
             <span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span>
-            <span class="code-filename">pipeline_new.first</span>
+            <span class="code-filename">strict.first</span>
           </div>
-          <pre class="code-body"><span class="cm">// Interaction&lt;T&gt; is a first-class type</span>
-<span class="kw">function</span> <span class="nm">pipeline</span>() -> <span class="ty">Interaction</span>&lt;<span class="ty">String</span>&gt; {
-  <span class="kw">return</span> readLine()
-    >> parseAndValidate
-    >> formatOutput;
+          <pre class="code-body"><span class="cm">// Effect leak → compile error</span>
+<span class="kw">interaction</span>&lt;<span class="ty">IO</span>&gt; <span class="nm">leaky</span>() -> <span class="ty">Unit</span> {
+  query(<span class="str">"SELECT 1"</span>); <span class="cm">// ✗ DB not in row</span>
+}
+<span class="cm">// error: 'query' belongs to DB, not IO</span>
+
+<span class="cm">// --strict: rows required everywhere</span>
+<span class="cm">// + var banned in pure functions</span>
+<span class="kw">function</span> <span class="nm">add</span>(a: <span class="ty">Int</span>, b: <span class="ty">Int</span>) -> <span class="ty">Int</span> {
+  <span class="kw">var</span> x = a + b; <span class="cm">// ✗ in --strict mode</span>
+  <span class="kw">return</span> x;
 }
 
-<span class="cm">// Compose pipelines as values</span>
-<span class="kw">function</span> <span class="nm">withRetry</span>(
-  p: <span class="ty">Interaction</span>&lt;<span class="ty">String</span>&gt;
-) -> <span class="ty">Interaction</span>&lt;<span class="ty">String</span>&gt; {
-  <span class="kw">return</span> p >> logResult >> retry;
-}
-
-<span class="cm">// Run at the edge</span>
-<span class="kw">interaction</span> <span class="nm">main</span>() {
-  println(runInteraction(
-    withRetry(pipeline())
-  ));
+<span class="cm">// Prove effects are handler-independent</span>
+<span class="kw">theorem</span> <span class="nm">simulate_pure</span>(
+  x: <span class="ty">Int</span>, h: <span class="ty">Handler</span>&lt;<span class="ty">IO</span>&gt;
+) -> <span class="ty">Eq</span>(simulate(pureInteraction(x), h), x) <span class="kw">by</span> {
+  simp;
 }</pre>
         </div>
-        <p class="monadic-note"><code>&gt;&gt;</code> desugars to <code>bind()</code> — no runtime cost. Proofs about pure functions compose through the pipeline unchanged.</p>
+        <p class="monadic-note">Existing code without row annotations is unchanged — effect rows are opt-in. Use <code>--strict</code> to enforce them project-wide.</p>
       </div>
     </div>
   </div>
@@ -644,7 +646,7 @@ footer a:hover { color: var(--ink); }
     <div class="eco-card"><h3>∑ first-mathlib</h3><p>A growing library of formally stated mathematics: ring laws, number theory, linear algebra, analysis, topology, and combinatorics — over 20 mathematical domains.</p><a class="eco-link" href="https://github.com/akkeshavan/first-mathlib" target="_blank" rel="noopener">github.com/akkeshavan/first-mathlib ↗</a></div>
     <div class="eco-card"><h3>🧩 VS Code Extension</h3><p>Syntax highlighting, diagnostics, hover info, go-to-definition, and completion for <span class="mono-inline">.first</span> files. Powered by <span class="mono-inline">first-lsp</span>. Install via the Extensions panel or <span class="mono-inline">ext install AnandKumarKeshavan.first-lang</span>.</p><a class="eco-link" href="https://marketplace.visualstudio.com/items?itemName=AnandKumarKeshavan.first-lang" target="_blank" rel="noopener">marketplace.visualstudio.com ↗</a></div>
     <div class="eco-card"><h3>🔬 first-self-verifier</h3><p>Lean 4 formalization of First's core type system and refinement soundness guarantee. Machine-checked proofs that what <span class="mono-inline">firstc + Z3</span> accepts is actually safe — CompCert-style, treating LLVM as a trusted backend.</p><a class="eco-link" href="https://github.com/akkeshavan/first-self-verifier" target="_blank" rel="noopener">github.com/akkeshavan/first-self-verifier ↗</a></div>
-    <div class="eco-card"><h3>📗 first-book (this site)</h3><p>The official book — 24 chapters plus appendices. All source is Markdown; contributions and corrections are welcome via pull request.</p><a class="eco-link" href="https://github.com/akkeshavan/first-book" target="_blank" rel="noopener">github.com/akkeshavan/first-book ↗</a></div>
+    <div class="eco-card"><h3>📗 first-book (this site)</h3><p>The official book — 28 chapters plus appendices. All source is Markdown; contributions and corrections are welcome via pull request.</p><a class="eco-link" href="https://github.com/akkeshavan/first-book" target="_blank" rel="noopener">github.com/akkeshavan/first-book ↗</a></div>
   </div>
 </section>
 
