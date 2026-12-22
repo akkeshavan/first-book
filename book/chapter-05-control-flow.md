@@ -69,7 +69,8 @@ The **iterable** can be:
 ### Examples
 
 ```first
-// Pure function: sum 1..n using for-in
+// Pure function: sum 1..n using for-in + var (valid in default mode;
+// in --strict mode, prefer recursion or fold instead of var)
 function sumTo(n: Int) -> Int {
     var total = 0;
     for i in 1..=n {
@@ -257,4 +258,4 @@ You should see the FizzBuzz lines for 1 through 30.
 - Add another interaction that uses **for i in 10, 8..0** and prints **fizzBuzz(i)** to see FizzBuzz in reverse with step −2.
 - Use **if** expressions in a small pure function (e.g. “absolute value” or “sign”) and call it from an interaction.
 
-Control flow in First stays expression-oriented (if) and loop-over-sequences (for-in over range or array). The purity boundary is clear: `function` bodies may use for-in and local `var` mutation freely; only I/O operations (println, file access, etc.) require an `interaction`.
+Control flow in First stays expression-oriented (if) and loop-over-sequences (for-in over range or array). The purity boundary is clear: `function` bodies may use `for-in` and `var` freely; only I/O operations (println, file access, etc.) require an `interaction`. With `--strict`, `var` in a pure `function` becomes an error — enforcing idiomatic FP style where functions rely on recursion or collection operations rather than mutable accumulators.

@@ -155,8 +155,8 @@ This keeps `calculatePrice` pure, testable, and verifiable. The interaction is t
 
 ## Rules at a glance
 
-1. **Functions** are pure: no `print`/`println`, no I/O. They can use `var` and `for-in` loops freely; they can only call other `function`s.
-2. **Interactions** can do I/O (console, files, network), use `var` and loops, and call both `function`s and other `interaction`s.
+1. **Functions** are pure: no `print`/`println`, no I/O. They can use `for-in` and `var`; they can only call other `function`s. With `--strict`, `var` is also disallowed (use recursion or fold instead).
+2. **Interactions** can do I/O (console, files, network), use `var` and `loop`, and call both `function`s and other `interaction`s.
 3. The entry point (e.g. `main`) must be an `interaction`.
 4. Prefer `function` for most logic; use `interaction` only at the I/O boundary.
 5. Monadic operators (`>>=`, `>>`, `<$>`, `<*>`) are allowed in both — purity depends on the operand types.

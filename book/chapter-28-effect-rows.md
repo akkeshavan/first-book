@@ -149,6 +149,29 @@ their effect row).
 
 ---
 
+## Strict mode (`--strict`)
+
+Pass `--strict` to `firstc` to enforce stricter FP conventions across your whole
+codebase. Strict mode adds two additional rules on top of the defaults:
+
+| Rule | Default | `--strict` |
+|---|---|---|
+| Bare `interaction` (no effect row) | allowed | **error** — must annotate the row |
+| `var` in a `function` body | allowed | **error** — use recursion or fold |
+
+The second rule enforces idiomatic FP: a pure `function` should express its logic
+through recursion and higher-order operations (map, fold, filter) rather than mutable
+accumulators. `for-in` loops remain allowed in both modes — iterating over a
+sequence is a pure operation.
+
+```bash
+# Compile with strict FP enforcement
+firstc --strict MyModule.first -o MyModule
+```
+
+Strict mode is recommended for library code and for projects that want to enforce
+a fully functional style throughout.
+
 ## Summary
 
 | Concept | Syntax |
@@ -157,3 +180,61 @@ their effect row).
 | Restrict an interaction | `interaction<IO> name(...)` |
 | Multiple effects | `interaction<IO, DB> name(...)` |
 | Unrestricted (default) | `interaction name(...)` |
+| Strict enforcement | `firstc --strict` |
+
+---
+
+## Theorems about effects
+
+Effect rows connect directly to First's theorem prover. Two built-in functions bridge
+the gap between effectful code and pure proofs:
+
+**`pureInteraction(x)`** — wraps a pure value `x` so it can appear in an effectful
+context without performing any real effects.
+
+**`simulate(action, handler)`** — runs an interaction against a *pure* (mock) handler
+and returns the result. Because the handler is a plain record of functions, `simulate`
+is a pure function that theorems can reason about.
+
+The key axiom:
+
+```first
+// simulate(pureInteraction(x), h) = x  for any handler h
+theorem simulate_pure(x: Int, h: Handler<IO>)
+    -> Eq(simulate(pureInteraction(x), h), x) by {
+    simp;
+}
+```
+
+### Handler\<E\>
+
+`Handler<E>` is the type of a pure (mock) implementation of effect `E`. Its fields
+match the operations declared in `effect E { ... }`. You write handlers as theorem
+parameters to reason *universally*: "for any handler `h` of type `Handler<IO>`".
+
+### What you can prove today (Phase 1)
+
+| Goal | Tactic |
+|---|---|
+| `simulate(pureInteraction(x), h) = x` | `simp` or `refl` |
+| `simulate(pureInteraction(x), h1) = simulate(pureInteraction(x), h2)` | `simp` |
+| Any `Eq` involving pure subexpressions | existing tactics |
+
+### Pure values are handler-independent
+
+Because `pureInteraction(x)` never calls any effect operation, the choice of handler
+does not matter:
+
+```first
+theorem simulate_pure_independent(x: Int, h1: Handler<IO>, h2: Handler<IO>)
+    -> Eq(simulate(pureInteraction(x), h1), simulate(pureInteraction(x), h2)) by {
+    simp;
+}
+```
+
+### Phase 2: handler quantification
+
+Phase 2 will add resumable handlers. When an interaction's body calls effect ops,
+`simulate` will step through each call, delegating to the handler. This will enable
+theorems that reason about *what an interaction does* step by step, using induction
+over the effect trace.
