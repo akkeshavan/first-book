@@ -51,7 +51,7 @@ function factorial(n: {n: Int | n >= 0}) -> Int {
 
 ## 2. The for-in loop
 
-**For-in** lets you iterate over a sequence. In First, for-in is **only allowed in interactions** (not in pure functions), because looping is considered an effect for the purpose of the function/interaction split.
+**For-in** lets you iterate over a sequence. In First, for-in is a **pure construct** — iterating over a range or array is equivalent to a fold, so it is allowed in both `function` and `interaction` declarations. Only operations that actually perform I/O (like `println`) require an `interaction`; the loop itself does not.
 
 ### Syntax
 
@@ -69,12 +69,23 @@ The **iterable** can be:
 ### Examples
 
 ```first
-// Iterate over a range (see next section)
-for i in 1..5 {
-    println(intToString(i));
+// Pure function: sum 1..n using for-in
+function sumTo(n: Int) -> Int {
+    var total = 0;
+    for i in 1..=n {
+        total = total + i;
+    };
+    return total;
 }
 
-// Iterate over an array
+// Interaction: print each value (I/O makes this an interaction)
+interaction printRange(n: Int) -> Unit {
+    for i in 1..5 {
+        println(intToString(i));
+    }
+}
+
+// Iterate over an array (also works in a pure function)
 let nums = [10, 20, 30];
 for x in nums {
     println(intToString(x));
@@ -162,7 +173,7 @@ function fizzBuzz(n: Int) -> String {
 
 ### Main: for-in over range 1 to 30
 
-We call **fizzBuzz** for each number in the range **1..=30** (1 through 30) and print the result. Because we use **println** and **for-in**, this must be an **interaction**.
+We call **fizzBuzz** for each number in the range **1..=30** (1 through 30) and print the result. The **for-in** loop itself is pure, but **println** is I/O, so the containing function must be an **interaction**.
 
 ```first
 function fizzBuzz(n: Int) -> String {
@@ -246,4 +257,4 @@ You should see the FizzBuzz lines for 1 through 30.
 - Add another interaction that uses **for i in 10, 8..0** and prints **fizzBuzz(i)** to see FizzBuzz in reverse with step −2.
 - Use **if** expressions in a small pure function (e.g. “absolute value” or “sign”) and call it from an interaction.
 
-Control flow in First stays expression-oriented (if) and loop-over-sequences (for-in over range or array), with a clear split between pure functions and interactions that do I/O or loops.
+Control flow in First stays expression-oriented (if) and loop-over-sequences (for-in over range or array). The purity boundary is clear: `function` bodies may use for-in and local `var` mutation freely; only I/O operations (println, file access, etc.) require an `interaction`.
