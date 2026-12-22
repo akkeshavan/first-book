@@ -226,7 +226,7 @@ Running this program prints the classic FizzBuzz output for 1 through 30.
 | Concept | Syntax / idea |
 |--------|----------------|
 | **If expression** | `if (cond) expr1 else expr2` or block branches; value = last expression in the chosen branch. |
-| **For-in** | `for x in iterable { ... }` — only in interactions; iterable = range or array. |
+| **For-in** | `for x in iterable { ... }` — allowed in both functions and interactions; iterable = range or array. |
 | **Range (default step)** | `start..end` (exclusive end), `start..=end` (inclusive end); step 1. |
 | **Range (custom step)** | `start, second..end` or `start, second..=end`; step = second − start. |
 | **FizzBuzz** | Pure function `fizzBuzz(n: Int) -> String`; main uses `for i in 1..=30 { println(fizzBuzz(i)); }`. |

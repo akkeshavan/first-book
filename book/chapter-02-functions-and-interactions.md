@@ -36,7 +36,7 @@ You can call **double** from other functions or from interactions.
 
 ## Interactions: side effects
 
-An **interaction** is a piece of code that is allowed to have **side effects**: reading or writing the console, files, or the network, and using mutable variables or loops. You use the keyword **interaction** to define one:
+An **interaction** is a piece of code that is allowed to have **side effects**: reading or writing the console, files, or the network. You use the keyword **interaction** to define one:
 
 ```first
 function double(n: Int) -> Int {
@@ -63,7 +63,7 @@ Interactions can call both other interactions and pure functions. The program’
 |-----------------------------------|-----------------------------------|
 | Logic depends only on arguments   | You need to print or read input   |
 | No I/O, no mutable globals        | You need files or network         |
-| You want easy testing and reuse  | You need mutable variables/loops |
+| You want easy testing and reuse  | You need I/O (console, files, network) |
 | Result is determined by inputs   | You coordinate effects (e.g. main)|
 
 Keeping most logic in **function**s and using **interaction**s only at the “edges” (I/O, main) makes programs easier to reason about and test.
@@ -155,8 +155,8 @@ This keeps `calculatePrice` pure, testable, and verifiable. The interaction is t
 
 ## Rules at a glance
 
-1. **Functions** are pure: no `print`/`println`, no mutable `var`, no `while` inside them. They can only call other `function`s.
-2. **Interactions** can do I/O, use `var` and loops, and call both `function`s and other `interaction`s.
+1. **Functions** are pure: no `print`/`println`, no I/O. They can use `var` and `for-in` loops freely; they can only call other `function`s.
+2. **Interactions** can do I/O (console, files, network), use `var` and loops, and call both `function`s and other `interaction`s.
 3. The entry point (e.g. `main`) must be an `interaction`.
 4. Prefer `function` for most logic; use `interaction` only at the I/O boundary.
 5. Monadic operators (`>>=`, `>>`, `<$>`, `<*>`) are allowed in both — purity depends on the operand types.
