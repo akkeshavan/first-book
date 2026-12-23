@@ -14,72 +14,57 @@ effect Logger {
     logError(msg: String) -> Unit;
 }
 
-// ── Business logic (pure — takes handler explicitly) ─────────────────────────
+// ── Handler<E> construction ───────────────────────────────────────────────────
 
-function computeResult(orderId: Int) -> String {
-    return if (orderId > 0) { "shipped" } else { "" };
-}
-
-function processOrderPure(h: Handler<Logger>, orderId: Int) -> String {
-    h.logMsg("Processing order " + intToString(orderId));
-    let result = computeResult(orderId);
-    if (result == "") {
-        h.logError("Order " + intToString(orderId) + " failed");
-    } else {
-        h.logMsg("Order " + intToString(orderId) + " result: " + result);
-    };
-    return result;
-}
-
-// ── Handlers ─────────────────────────────────────────────────────────────────
-
-// Console handler — prints to stdout
 let consoleHandler: Handler<Logger> = {
     logMsg:   function(msg: String) -> Unit { println("[LOG] " + msg); },
     logError: function(msg: String) -> Unit { println("[ERR] " + msg); }
 };
 
-// Silent handler — collects nothing, used in tests for no-output runs
+// Silent handler — discards all output (useful in tests)
 let silentHandler: Handler<Logger> = {
     logMsg:   function(msg: String) -> Unit { return; },
     logError: function(msg: String) -> Unit { return; }
 };
 
-// ── withHandler — dynamic injection ──────────────────────────────────────────
+// ── Pattern 1: Explicit handler passing ──────────────────────────────────────
 
-interaction<Logger> processOrderEffect(orderId: Int) -> String {
-    logMsg("Processing order " + intToString(orderId));
-    let result = computeResult(orderId);
-    if (result == "") {
-        logError("Order " + intToString(orderId) + " failed");
-    } else {
-        logMsg("Order " + intToString(orderId) + " result: " + result);
-    };
-    return result;
+function runWithLogger(h: Handler<Logger>, name: String) -> String {
+    h.logMsg("Hello, " + name + "!");
+    h.logError("test error for " + name);
+    return "done";
+}
+
+// ── Pattern 2: withHandler — dynamic injection ────────────────────────────────
+
+interaction<Logger> processOrder(name: String) -> String {
+    logMsg("Processing order for " + name);
+    logError("Sample error from " + name);
+    return "done: " + name;
 }
 
 // ── Main ─────────────────────────────────────────────────────────────────────
 
 interaction main() -> Unit {
-    println("--- Explicit handler passing ---");
-    let r1 = processOrderPure(consoleHandler, 42);
+    println("--- Pattern 1: Explicit handler passing ---");
+    let r1 = runWithLogger(consoleHandler, "World");
     println("Result: " + r1);
 
-    println("--- Silent handler (testing) ---");
-    let r2 = processOrderPure(silentHandler, 7);
+    println("--- Pattern 1: Silent handler (testing) ---");
+    let r2 = runWithLogger(silentHandler, "World");
     println("Result (no log output): " + r2);
 
-    println("--- withHandler dynamic injection ---");
+    println("--- Pattern 2: withHandler dynamic injection ---");
     let r3 = withHandler(consoleHandler, function() -> String {
-        return processOrderEffect(99);
+        return processOrder("Alice");
     });
     println("Result: " + r3);
 
-    println("--- withHandler with silent handler ---");
+    println("--- Pattern 2: withHandler with silent handler ---");
     let r4 = withHandler(silentHandler, function() -> String {
-        return processOrderEffect(0);
+        return processOrder("Bob");
     });
-    println("Result (no log output, failed order): " + r4);
+    println("Result (no log output): " + r4);
 
     return;
 }

@@ -48,13 +48,10 @@ function validate(s: String) -> Result<Int, String> {
     return parseIntResult(s) >>= requirePositiveResult >>= requireInRange;
 }
 
-// ── Option map (match-based) ──────────────────────────────────────────────────
+// ── Option map via <$> ───────────────────────────────────────────────────────
 
 function doubleIfPresent(opt: Option<Int>) -> Option<Int> {
-    return match opt {
-        None()  => None(),
-        Some(x) => Some(x * 2)
-    };
+    return (function(x: Int) -> Int { return x * 2; }) <$> opt;
 }
 
 // ── Main ─────────────────────────────────────────────────────────────────────

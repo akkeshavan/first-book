@@ -9,44 +9,30 @@ import * "Prelude";
 
 // ── Effect declarations ───────────────────────────────────────────────────────
 
-effect Console {
-    writeLine(s: String) -> Unit;
-    readInput() -> String;
+effect IO {
+    readLine() -> String;
+    println(s: String) -> Unit;
 }
 
-effect Auth {
-    currentUser() -> String;
-}
-
-effect Storage {
-    readFile(path: String) -> String;
-    writeFile(path: String, content: String) -> Unit;
+effect DB {
+    query(sql: String) -> String;
 }
 
 // ── Row-restricted interactions ───────────────────────────────────────────────
 
-// Only Console — cannot call Auth or Storage ops
-interaction<Console> greetUser() -> Unit {
-    writeLine("Hello from greetUser!");
+// Only IO — cannot call DB ops
+interaction<IO> greet() -> Unit {
+    println("Hello!");   // OK — println is in the IO effect
 }
 
-// Only Auth — cannot call Console or Storage ops
-interaction<Auth> whoAmI() -> String {
-    return currentUser();
+// Both IO and DB
+interaction<IO, DB> doWork() -> Unit {
+    let line = readLine();
+    let result = query(line);
+    println(result);
 }
 
-// Only Storage
-interaction<Storage> loadConfig(path: String) -> String {
-    return readFile(path);
-}
-
-// Both Auth and Storage — cannot call Console ops
-interaction<Auth, Storage> saveUserData(data: String) -> Unit {
-    let user = currentUser();
-    writeFile("/data/" + user, data);
-}
-
-// Unrestricted (no annotation) — can call anything
+// Unrestricted (no annotation) — can call any built-in directly
 interaction fetchAndLog() -> Unit {
     println("unrestricted interaction — no row enforcement");
 }
@@ -56,7 +42,7 @@ interaction fetchAndLog() -> Unit {
 interaction main() -> Unit {
     println("--- Effect Rows demo ---");
     println("Effect declarations and row annotations compile successfully.");
-    println("The compiler enforces that each interaction only uses its declared effects.");
+    println("Row-restricted interactions (greet, doWork) need handlers to run — see Chapter 29.");
     fetchAndLog();
     return;
 }
