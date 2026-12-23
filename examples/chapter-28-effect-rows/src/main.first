@@ -3,7 +3,6 @@
 // =============================================================================
 // Declares effects, restricts interactions with row annotations, and shows
 // that the compiler enforces the boundary at compile time.
-// Note: effect op names must not shadow Prelude built-ins; use distinct names.
 // =============================================================================
 
 import * "Prelude";

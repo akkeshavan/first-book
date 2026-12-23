@@ -1,11 +1,7 @@
 // =============================================================================
 // Chapter 15: Monadic Operators
 // =============================================================================
-// Demonstrates >>= (bind), andThen, and <$> for Option and Result.
-//
-// Known compiler limitation: >>= for Result<T,E> and inline anonymous
-// function continuations in >>= have pending fixes; this example uses
-// named functions and andThen() as the idiomatic workaround.
+// Demonstrates >>= (bind) for Option and Result, and <$> (map) for Option.
 // =============================================================================
 
 import * "Prelude";
@@ -29,7 +25,7 @@ function validateOpt(s: String) -> Option<Int> {
     return parseIntOpt(s) >>= requirePositiveOpt >>= requireSmallOpt;
 }
 
-// ── Result chain via andThen (>>= for Result pending compiler fix) ────────────
+// ── Result chain via >>= ──────────────────────────────────────────────────────
 
 function parseIntResult(s: String) -> Result<Int, String> {
     let n = strToInt(s);
@@ -48,9 +44,8 @@ function requireInRange(n: Int) -> Result<Int, String> {
     return if (n <= 100) { Ok(n) } else { Err("must be <= 100, got " + intToString(n)) };
 }
 
-// Use andThen() (which is bind for Result) until >>= on Result is fixed
 function validate(s: String) -> Result<Int, String> {
-    return andThen(andThen(parseIntResult(s), requirePositiveResult), requireInRange);
+    return parseIntResult(s) >>= requirePositiveResult >>= requireInRange;
 }
 
 // ── Option map (match-based) ──────────────────────────────────────────────────
@@ -79,7 +74,7 @@ interaction main() -> Unit {
         None()  => println("validateOpt(-5) = None")
     };
 
-    println("--- Result andThen chain ---");
+    println("--- Result >>= chain ---");
     match validate("42") {
         Ok(n)  => println("validate(42)   = Ok(" + intToString(n) + ")"),
         Err(e) => println("validate(42)   = Err(" + e + ")")
