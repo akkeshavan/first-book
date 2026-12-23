@@ -2,6 +2,30 @@
 
 ---
 
+## v0.7.2 — 2026-12-23
+
+### Bug fixes
+
+**`Result<T,E> >>=` LLVM IR type mismatch** — Chaining `>>=` on a `Result` could produce an LLVM type error at compile time when the continuation returned a pointer type. The IR generator now coerces `i64 ↔ ptr` correctly at `return` sites and in match PHI nodes.
+
+**Lambda parameter scope in `>>=` continuations** — An inline lambda passed as the second argument to `>>=` could fail to bind its parameter name in the IR generator's scope table, causing a "null argument" LLVM error. The parameter is now registered before the body is lowered.
+
+**Effect op name shadowing Prelude built-in** — Declaring a user effect whose operation shared a name with a Prelude function (e.g. `println`) caused the Prelude function to be globally replaced by the effect dispatcher, breaking all non-effect call sites. The fix scopes effect dispatch strictly to interactions whose row annotation includes the owning effect.
+
+**`readLine` buffer lifetime** — `readLine()` returned a pointer into a static buffer that was overwritten on the next call. It now returns a heap-allocated copy.
+
+### VS Code extension v0.2.0
+
+**Grammar** — Syntax highlighting now covers the full effect system: `effect` and `withHandler` keywords, `Handler`/`Result`/`Interaction` builtin types, `Ok`/`Err` constants, `>>=`/`>>`/`<$>`/`<*>` monadic operators, and `@derive`/`@[...]` attributes.
+
+**LSP dynamic symbol index** — The language server now scans the standard library and all installed fir packages at startup and builds an in-memory module → symbols index:
+
+- **Prelude** symbols (`println`, `intToString`, `arrayLength`, …) are always available in completions without an explicit import statement.
+- **Other stdlib modules** (`Array`, `List`, `Vec`, `Option`, `Result`, …) appear in completions when an `import * "Module"` statement is present in the file.
+- **Installed packages** (e.g. `import * "Base64"`) are auto-discovered from `~/.fir/cache/` — no manual configuration needed. New packages installed via `fir install` are picked up automatically on the next LSP restart.
+
+---
+
 ## v0.7.1 — 2026-12-22
 
 ### Algebraic Effect Handlers (Phase 2)
