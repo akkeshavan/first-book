@@ -1,0 +1,60 @@
+// =============================================================================
+// Chapter 27: Metaprogramming with Macros
+// =============================================================================
+// Demonstrates macro declaration, quote/splice, derive attributes, and
+// macros inside interaction bodies.
+// =============================================================================
+
+import * "Prelude";
+
+// ── double macro: splice $x twice ────────────────────────────────────────────
+
+macro double($x) -> Syntax {
+    return quote { $x + $x };
+}
+
+function doubled(n: Int) -> Int {
+    return double(n + 1);   // expands to (n + 1) + (n + 1)
+}
+
+// ── greet macro: build a string ──────────────────────────────────────────────
+
+macro greet($name) -> Syntax {
+    return quote { "Hello, " + $name };
+}
+
+// ── @derive attribute syntax ─────────────────────────────────────────────────
+
+@derive(ToString, Eq) type Color = | Red | Green | Blue;
+
+function colorName(c: Color) -> String {
+    return match c {
+        Red   => "Red",
+        Green => "Green",
+        Blue  => "Blue"
+    };
+}
+
+// ── Main ─────────────────────────────────────────────────────────────────────
+
+interaction main() -> Unit {
+    // double macro
+    println("--- double macro ---");
+    println("doubled(3) = " + intToString(doubled(3)));   // (3+1)+(3+1) = 8
+    println("doubled(0) = " + intToString(doubled(0)));   // (0+1)+(0+1) = 2
+
+    // greet macro inside interaction
+    println("--- greet macro ---");
+    let msg = greet("world");
+    println(msg);
+    let msg2 = greet("First");
+    println(msg2);
+
+    // @derive — toString + Eq
+    println("--- @derive ---");
+    println("colorName(Red)   = " + colorName(Red));
+    println("colorName(Green) = " + colorName(Green));
+    println("colorName(Blue)  = " + colorName(Blue));
+
+    return;
+}

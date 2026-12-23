@@ -1,1 +1,4 @@
 out.bin
+examples/**/*.o
+examples/**/chapter-*[0-9]
+examples/**/appendix-*[A-Z]

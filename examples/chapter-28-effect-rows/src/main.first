@@ -1,0 +1,63 @@
+// =============================================================================
+// Chapter 28: Algebraic Effect Rows
+// =============================================================================
+// Declares effects, restricts interactions with row annotations, and shows
+// that the compiler enforces the boundary at compile time.
+// Note: effect op names must not shadow Prelude built-ins; use distinct names.
+// =============================================================================
+
+import * "Prelude";
+
+// ── Effect declarations ───────────────────────────────────────────────────────
+
+effect Console {
+    writeLine(s: String) -> Unit;
+    readInput() -> String;
+}
+
+effect Auth {
+    currentUser() -> String;
+}
+
+effect Storage {
+    readFile(path: String) -> String;
+    writeFile(path: String, content: String) -> Unit;
+}
+
+// ── Row-restricted interactions ───────────────────────────────────────────────
+
+// Only Console — cannot call Auth or Storage ops
+interaction<Console> greetUser() -> Unit {
+    writeLine("Hello from greetUser!");
+}
+
+// Only Auth — cannot call Console or Storage ops
+interaction<Auth> whoAmI() -> String {
+    return currentUser();
+}
+
+// Only Storage
+interaction<Storage> loadConfig(path: String) -> String {
+    return readFile(path);
+}
+
+// Both Auth and Storage — cannot call Console ops
+interaction<Auth, Storage> saveUserData(data: String) -> Unit {
+    let user = currentUser();
+    writeFile("/data/" + user, data);
+}
+
+// Unrestricted (no annotation) — can call anything
+interaction fetchAndLog() -> Unit {
+    println("unrestricted interaction — no row enforcement");
+}
+
+// ── Main ─────────────────────────────────────────────────────────────────────
+
+interaction main() -> Unit {
+    println("--- Effect Rows demo ---");
+    println("Effect declarations and row annotations compile successfully.");
+    println("The compiler enforces that each interaction only uses its declared effects.");
+    fetchAndLog();
+    return;
+}

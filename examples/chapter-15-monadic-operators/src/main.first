@@ -1,0 +1,107 @@
+// =============================================================================
+// Chapter 15: Monadic Operators
+// =============================================================================
+// Demonstrates >>= (bind), andThen, and <$> for Option and Result.
+//
+// Known compiler limitation: >>= for Result<T,E> and inline anonymous
+// function continuations in >>= have pending fixes; this example uses
+// named functions and andThen() as the idiomatic workaround.
+// =============================================================================
+
+import * "Prelude";
+
+// ── Option chain via >>= with named functions ─────────────────────────────────
+
+function parseIntOpt(s: String) -> Option<Int> {
+    let n = strToInt(s);
+    return if (n == 0 && s != "0") { None() } else { Some(n) };
+}
+
+function requirePositiveOpt(n: Int) -> Option<Int> {
+    return if (n > 0) { Some(n) } else { None() };
+}
+
+function requireSmallOpt(n: Int) -> Option<Int> {
+    return if (n <= 50) { Some(n) } else { None() };
+}
+
+function validateOpt(s: String) -> Option<Int> {
+    return parseIntOpt(s) >>= requirePositiveOpt >>= requireSmallOpt;
+}
+
+// ── Result chain via andThen (>>= for Result pending compiler fix) ────────────
+
+function parseIntResult(s: String) -> Result<Int, String> {
+    let n = strToInt(s);
+    return if (n == 0 && s != "0") {
+        Err("not a number: " + s)
+    } else {
+        Ok(n)
+    };
+}
+
+function requirePositiveResult(n: Int) -> Result<Int, String> {
+    return if (n > 0) { Ok(n) } else { Err("must be positive, got " + intToString(n)) };
+}
+
+function requireInRange(n: Int) -> Result<Int, String> {
+    return if (n <= 100) { Ok(n) } else { Err("must be <= 100, got " + intToString(n)) };
+}
+
+// Use andThen() (which is bind for Result) until >>= on Result is fixed
+function validate(s: String) -> Result<Int, String> {
+    return andThen(andThen(parseIntResult(s), requirePositiveResult), requireInRange);
+}
+
+// ── Option map (match-based) ──────────────────────────────────────────────────
+
+function doubleIfPresent(opt: Option<Int>) -> Option<Int> {
+    return match opt {
+        None()  => None(),
+        Some(x) => Some(x * 2)
+    };
+}
+
+// ── Main ─────────────────────────────────────────────────────────────────────
+
+interaction main() -> Unit {
+    println("--- Option >>= chain ---");
+    match validateOpt("30") {
+        Some(n) => println("validateOpt(30) = Some(" + intToString(n) + ")"),
+        None()  => println("validateOpt(30) = None")
+    };
+    match validateOpt("99") {
+        Some(n) => println("validateOpt(99) = Some(" + intToString(n) + ")"),
+        None()  => println("validateOpt(99) = None")
+    };
+    match validateOpt("-5") {
+        Some(n) => println("validateOpt(-5) = Some(" + intToString(n) + ")"),
+        None()  => println("validateOpt(-5) = None")
+    };
+
+    println("--- Result andThen chain ---");
+    match validate("42") {
+        Ok(n)  => println("validate(42)   = Ok(" + intToString(n) + ")"),
+        Err(e) => println("validate(42)   = Err(" + e + ")")
+    };
+    match validate("0") {
+        Ok(n)  => println("validate(0)    = Ok(" + intToString(n) + ")"),
+        Err(e) => println("validate(0)    = Err(" + e + ")")
+    };
+    match validate("200") {
+        Ok(n)  => println("validate(200)  = Ok(" + intToString(n) + ")"),
+        Err(e) => println("validate(200)  = Err(" + e + ")")
+    };
+
+    println("--- Option map ---");
+    match doubleIfPresent(Some(21)) {
+        Some(n) => println("double(Some(21)) = Some(" + intToString(n) + ")"),
+        None()  => println("double(Some(21)) = None")
+    };
+    match doubleIfPresent(None()) {
+        Some(n) => println("double(None)     = Some(" + intToString(n) + ")"),
+        None()  => println("double(None)     = None")
+    };
+
+    return;
+}

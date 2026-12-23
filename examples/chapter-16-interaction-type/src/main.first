@@ -1,0 +1,81 @@
+// =============================================================================
+// Chapter 16: Interaction<T> — First-Class Deferred Computations
+// =============================================================================
+// Demonstrates pureInteraction, printlnInteraction, bindInteraction, >>= on
+// Interaction<T>, and runInteraction with the trampoline.
+// =============================================================================
+
+import * "Prelude";
+import * "Interaction";
+
+// ── countDown: build a recursive Interaction without stack overflow ───────────
+
+function countDown(n: Int) -> Interaction<Unit> {
+    return if (n == 0) {
+        noOpInteraction()
+    } else {
+        printlnInteraction("count: " + intToString(n))
+            >>= function(ignored: Unit) -> Interaction<Unit> {
+                return countDown(n - 1);
+            }
+    };
+}
+
+// ── maybeLog: return Interaction<Unit> from a pure function ──────────────────
+
+function maybeLog(msg: String, shouldLog: Bool) -> Interaction<Unit> {
+    return if (shouldLog) {
+        printlnInteraction("[LOG] " + msg)
+    } else {
+        noOpInteraction()
+    };
+}
+
+// ── buildSteps: store Interaction values in an array ─────────────────────────
+
+function buildSteps() -> Array<Interaction<Unit>> {
+    return [
+        printlnInteraction("Step 1: initialise"),
+        printlnInteraction("Step 2: process"),
+        printlnInteraction("Step 3: finalise")
+    ];
+}
+
+// ── Main ─────────────────────────────────────────────────────────────────────
+
+interaction main() -> Unit {
+    // 1. Deferred greeting
+    println("--- Deferred greeting ---");
+    let greet = printlnInteraction("Hello, World!");
+    runInteraction(greet);
+
+    // 2. Bind two effects
+    println("--- Countdown via >>= ---");
+    let countdown = printlnInteraction("2")
+        >>= function(ignored: Unit) -> Interaction<Unit> {
+            return printlnInteraction("1");
+        };
+    runInteraction(countdown);
+
+    // 3. Conditional effect (maybeLog)
+    println("--- Conditional effects ---");
+    runInteraction(maybeLog("active",  true));
+    runInteraction(maybeLog("silent", false));
+
+    // 4. Array of interactions
+    println("--- Array of interactions ---");
+    let steps = buildSteps();
+    let n = arrayLength(steps);
+    var i = 0;
+    loop {
+        if (i >= n) { break; } else { };
+        runInteraction(steps[i]);
+        i = i + 1;
+    };
+
+    // 5. Recursive countdown (trampoline)
+    println("--- Recursive countdown (10 steps) ---");
+    runInteraction(countDown(10));
+
+    return;
+}
