@@ -155,7 +155,7 @@ This keeps `calculatePrice` pure, testable, and verifiable. The interaction is t
 
 ## Rules at a glance
 
-1. **Functions** are pure: no `print`/`println`, no I/O. They can use `for-in` and `var`; they can only call other `function`s. With `--strict`, `var` is also disallowed (use recursion or fold instead).
+1. **Functions** are pure: no `print`/`println`, no I/O. They can use `for-in` but not `var` (mutable variables are disallowed by default — use `let` bindings or tail recursion instead; pass `--allow-var` to opt out). They can only call other `function`s.
 2. **Interactions** can do I/O (console, files, network), use `var` and `loop`, and call both `function`s and other `interaction`s.
 3. The entry point (e.g. `main`) must be an `interaction`.
 4. Prefer `function` for most logic; use `interaction` only at the I/O boundary.
