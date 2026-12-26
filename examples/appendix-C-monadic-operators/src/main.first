@@ -6,7 +6,8 @@
 // Prelude provides bind/fmap/apply for Option<T> and Result<T,E>.
 // =============================================================================
 
-import * "Prelude"
+import * "Prelude";
+import * "Monad";
 
 function safeDiv(a: Int, b: Int) -> Option<Int> {
   return if (b == 0) { None() } else { Some(a / b) };
@@ -66,6 +67,43 @@ interaction demoFmap() -> Unit {
   return;
 }
 
+// sequenceOption / mapMOption from the Monad module
+interaction demoMonadModule() -> Unit {
+  // sequenceOption: collect Array<Option<T>> into Option<Array<T>>
+  let opts: Array<Option<Int>> = [Some(1), Some(2), Some(3)];
+  let seq1 = sequenceOption(opts);
+  match seq1 {
+    Some(arr) => println("sequenceOption([Some 1,2,3]) = Some(len=" + intToString(arrayLength(arr)) + ")"),
+    None      => println("unexpected None")
+  };
+
+  let opts2: Array<Option<Int>> = [Some(1), None(), Some(3)];
+  let seq2 = sequenceOption(opts2);
+  match seq2 {
+    None      => println("sequenceOption([Some 1, None, Some 3]) = None  (short-circuited)"),
+    Some(arr) => println("unexpected Some")
+  };
+
+  // mapMOption: apply a fallible function to each element
+  let nums = [1, 2, 3];
+  let doubled = mapMOption(nums, function(x: Int) -> Option<Int> { return Some(x * 2); });
+  match doubled {
+    Some(arr) => println("mapMOption(*2) [1,2,3] = Some(len=" + intToString(arrayLength(arr)) + ")"),
+    None      => println("unexpected None")
+  };
+
+  let mixed: Array<Int> = [1, 0, 3];
+  let guarded = mapMOption(mixed, function(x: Int) -> Option<Int> {
+    return if (x == 0) { None() } else { Some(x * 10) };
+  });
+  match guarded {
+    None      => println("mapMOption(guard-zero) [1,0,3] = None  (short-circuited at 0)"),
+    Some(arr) => println("unexpected Some")
+  };
+
+  return;
+}
+
 export interaction main() -> Unit {
   println("=== >> (then / sequence) ===");
   demoThen();
@@ -75,5 +113,8 @@ export interaction main() -> Unit {
   println("");
   println("=== <$> (fmap) ===");
   demoFmap();
+  println("");
+  println("=== Monad module: sequenceOption / mapMOption ===");
+  demoMonadModule();
   return;
 }

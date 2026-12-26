@@ -99,35 +99,49 @@ println("evens[0] = " + intToString(evens[0]));
 
 ---
 
-## 6. Building arrays with insertAt
+## 6. Appending elements: arrayAppend
 
-You can build an array recursively by inserting one element at a time. The example defines **rangeToArray(lo, hi)** to build `[lo, lo+1, ..., hi]`:
+**arrayAppend** is the idiomatic way to push one element onto the end of an array. It returns a **new** array with the element appended; the original is unchanged.
+
+| Function | Type | Description |
+|----------|------|--------------|
+| **arrayAppend(a, v)** | `(Array<T>, T) -> Array<T>` | New array with `v` appended at the end. Never fails — no `Option` wrapper. |
+
+```first
+let a = [1, 2, 3];
+let b = arrayAppend(a, 4);
+println("b length = " + intToString(arrayLength(b)));  // 4
+println("b[3] = " + intToString(b[3]));                 // 4
+println("a is unchanged: length = " + intToString(arrayLength(a)));  // 3
+```
+
+Compare with **insertAt(a, v, pos)** which returns `Option<Array<T>>` and can fail if `pos` is out of range. Use `arrayAppend` when you always want to add at the end.
+
+---
+
+## 7. Building arrays with arrayAppend
+
+The idiomatic way to build an array incrementally is tail recursion using `arrayAppend`. The example defines **rangeToArray(lo, hi)** to build `[lo, lo+1, ..., hi]`:
 
 ```first
 function rangeToArray(lo: Int, hi: Int) -> Array<Int> {
+    return rangeToArrayGo(lo, hi, []);
+}
+
+function rangeToArrayGo(lo: Int, hi: Int, acc: Array<Int>) -> Array<Int> {
     return if (lo > hi) {
-        let sentinel: Array<Int> = [0];
-        sentinel
-    } else if (lo == hi) {
-        let single: Array<Int> = [lo];
-        single
+        acc
     } else {
-        let rest = rangeToArray(lo, hi - 1);
-        let len = arrayLength(rest);
-        let out: Array<Int> = match insertAt(rest, hi, len) {
-            Some(a) => a,
-            None => rest
-        };
-        out
+        rangeToArrayGo(lo + 1, hi, arrayAppend(acc, lo))
     };
 }
 ```
 
-This shows that **insertAt** returns a **new** array; the original `rest` is unchanged.
+This is cleaner than using `insertAt` for the append case: `arrayAppend` never returns `Option`, so there is no match needed.
 
 ---
 
-## 7. Iteration: for-in
+## 8. Iteration: for-in
 
 `Array<T>` implements **Iterator&lt;T&gt;** (from Prelude), so you can iterate with **for-in**:
 
@@ -141,12 +155,13 @@ The loop variable `x` is immutable. You do not mutate the array inside the loop;
 
 ---
 
-## 8. Summary
+## 9. Summary
 
 | Topic | Summary |
 |-------|---------|
-| **Immutability** | Arrays are immutable; insertAt, deleteAt, filter return new arrays. |
+| **Immutability** | Arrays are immutable; all operations return new arrays. |
 | **arrayLength** | Returns the number of elements. |
+| **arrayAppend(a, v)** | Append one element at the end; returns `Array<T>` (no Option). |
 | **insertAt / deleteAt** | Return `Option<Array<T>>`; use **match** to handle `Some` / `None`. |
 | **reduce / reduceRight** | Fold over the array with an initial value and a function. |
 | **filter** | Returns a new array of elements that satisfy a predicate. |
@@ -163,4 +178,4 @@ cd examples/chapter-10-Array-functions
 fir run
 ```
 
-Expected output: arrayLength, reduce (sum), reduceRight (last), filter (evens), rangeToArray, for-in, insertAt, deleteAt, and a line showing the original array unchanged.
+Expected output: arrayLength, reduce (sum), reduceRight (last), filter (evens), arrayAppend, rangeToArray, for-in, insertAt, deleteAt, and a line showing the original array unchanged.

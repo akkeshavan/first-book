@@ -5,6 +5,7 @@
 // =============================================================================
 
 import * "Prelude";
+import * "Monad";
 
 // ── Option chain via >>= with named functions ─────────────────────────────────
 
@@ -93,6 +94,41 @@ interaction main() -> Unit {
     match doubleIfPresent(None()) {
         Some(n) => println("double(None)     = Some(" + intToString(n) + ")"),
         None()  => println("double(None)     = None")
+    };
+
+    println("--- Monad module: sequenceOption and mapMOption ---");
+    // sequenceOption: all Some → Some([...])
+    let allSome: Array<Option<Int>> = [Some(10), Some(20), Some(30)];
+    let seq1 = sequenceOption(allSome);
+    match seq1 {
+        Some(arr) => println("sequenceOption all-Some: len=" + intToString(arrayLength(arr))),
+        None      => println("UNEXPECTED None")
+    };
+
+    // sequenceOption: short-circuit on None
+    let withNone: Array<Option<Int>> = [Some(10), None(), Some(30)];
+    let seq2 = sequenceOption(withNone);
+    match seq2 {
+        None      => println("sequenceOption with-None: None (short-circuited)"),
+        Some(arr) => println("UNEXPECTED Some")
+    };
+
+    // mapMOption: apply fallible function; collect results
+    let inputs = [1, 2, 3];
+    let mapped = mapMOption(inputs, function(x: Int) -> Option<Int> { return Some(x * 10); });
+    match mapped {
+        Some(arr) => println("mapMOption(*10) [1,2,3]: len=" + intToString(arrayLength(arr))),
+        None      => println("UNEXPECTED None")
+    };
+
+    // mapMOption: short-circuit when function returns None
+    let inputs2: Array<Int> = [5, 0, 3];
+    let mapped2 = mapMOption(inputs2, function(x: Int) -> Option<Int> {
+        return if (x == 0) { None() } else { Some(x * 10) };
+    });
+    match mapped2 {
+        None      => println("mapMOption(guard-zero) [5,0,3]: None (short-circuited at 0)"),
+        Some(arr) => println("UNEXPECTED Some")
     };
 
     return;

@@ -99,7 +99,12 @@ function computeRes(s: String) -> Result<Int, String> { return parseInt(s) >>= v
 
 ### Sequence and traverse (Monad module)
 
-`import * "Monad"` gives `sequenceOption`, `mapMOption`, `forMOption`, `sequenceResult`, `mapMResult`, `forMResult` — running a list of fallible computations and collecting results.
+`import * "Monad"` gives nine combinators for running a list of fallible computations and collecting results:
+
+- **Option:** `sequenceOption`, `mapMOption`, `forMOption`, `replicateMOption`, `whenOption`, `unlessOption`
+- **Result:** `sequenceResult`, `mapMResult`, `forMResult`
+
+All are tail-recursive pure functions. `sequenceOption` and `mapMOption` short-circuit on the first `None`; `sequenceResult` and `mapMResult` short-circuit on the first `Err`.
 
 ---
 
@@ -148,15 +153,17 @@ interaction main() -> Unit {
 
 ### `mapInteraction` / `filterInteraction`
 
-Higher-order functions over interaction-returning callbacks require `Interaction<T>` as a first-class value. Currently not possible — use explicit for-loops in the interaction instead.
+Higher-order functions over interaction-returning callbacks require `Interaction<T>` as a first-class value. Currently not possible — use an explicit loop in the interaction instead.
+
+> **Note — `while` is not a loop in First.** `while(cond) { ... }` parses as a function call applied to a block and executes the body exactly **once**. Use `loop { if (!cond) { break; } else {}; body }` for indefinite loops inside `interaction` bodies.
 
 ```first
 // Until first-class Interaction<T> lands, write the loop explicitly:
 interaction printAll(items: Array<String>) -> Unit {
   let i = 0;
   let n = arrayLength(items);
-  while (i < n) {
-    // items[i] works here because the type is known at the call site
+  loop {
+    if (i >= n) { break; } else {};
     println(items[i]);
     i = i + 1;
   };

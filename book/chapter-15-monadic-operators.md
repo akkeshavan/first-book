@@ -339,11 +339,65 @@ function mapMOption_example(inputs: Array<String>) -> Option<Array<Int>> {
 | Function | Type | Behavior |
 |---|---|---|
 | `sequenceOption` | `Array<Option<A>> -> Option<Array<A>>` | All must be `Some`; returns `None` on first `None` |
-| `mapMOption` | `(Array<A>, A -> Option<B>) -> Option<Array<B>>` | Map then sequence |
-| `forMOption` | `(Array<A>, A -> Option<Unit>) -> Option<Unit>` | Like `mapMOption` but discards results |
+| `mapMOption` | `(Array<A>, A -> Option<B>) -> Option<Array<B>>` | Map then sequence; short-circuits on first `None` |
+| `forMOption` | `(Array<A>, A -> Option<B>) -> Option<Array<B>>` | Like `mapMOption` with arguments flipped |
+| `replicateMOption` | `(Int, Option<A>) -> Option<Array<A>>` | Run the same `Option` computation n times; `None` if the option is `None` |
+| `whenOption` | `(Bool, Option<Unit>) -> Option<Unit>` | Run opt when condition is true; `Some(())` otherwise |
+| `unlessOption` | `(Bool, Option<Unit>) -> Option<Unit>` | Run opt when condition is false; `Some(())` otherwise |
 | `sequenceResult` | `Array<Result<A,E>> -> Result<Array<A>,E>` | All must be `Ok`; returns first `Err` |
-| `mapMResult` | `(Array<A>, A -> Result<B,E>) -> Result<Array<B>,E>` | Map then sequence |
-| `forMResult` | `(Array<A>, A -> Result<Unit,E>) -> Result<Unit,E>` | Discard results |
+| `mapMResult` | `(Array<A>, A -> Result<B,E>) -> Result<Array<B>,E>` | Map then sequence; short-circuits on first `Err` |
+| `forMResult` | `(Array<A>, A -> Result<B,E>) -> Result<Array<B>,E>` | Like `mapMResult` with arguments flipped |
+
+### Worked example: mapMOption short-circuit
+
+```first
+import * "Prelude";
+import * "Monad";
+
+function safeSqrt(n: Int) -> Option<Int> {
+    return if (n < 0) { None() } else { Some(n * n) };
+}
+
+interaction main() -> Unit {
+    // All elements pass: Some([0, 1, 4, 9])
+    let xs1: Array<Int> = [0, 1, 2, 3];
+    let r1 = mapMOption(xs1, safeSqrt);
+    match r1 {
+        Some(arr) => println("all pass: length = " + intToString(arrayLength(arr))),
+        None      => println("unexpected None")
+    };
+
+    // -1 at index 1 short-circuits: None
+    let xs2: Array<Int> = [1, -1, 2];
+    let r2 = mapMOption(xs2, safeSqrt);
+    match r2 {
+        None      => println("short-circuited on -1: None"),
+        Some(arr) => println("unexpected Some")
+    };
+
+    return;
+}
+```
+
+### Implementation note: tail recursion, not loops
+
+The `Monad` module functions are implemented using **tail recursion** rather than loops. In First, `loop` is restricted to `interaction` bodies, and `while(cond) { ... }` is not a loop keyword — it parses as a function call and executes the body only once. Pure `function` declarations that need to iterate must use tail recursion. If you are writing your own monad-style traversal, follow the same pattern:
+
+```first
+function myTraverseGo<A, B>(
+  xs: Array<A>, f: function(A) -> Option<B>,
+  i: Int, len: Int, acc: Array<B>
+) -> Option<Array<B>> {
+  return if (i >= len) {
+    Some(acc)
+  } else {
+    match f(xs[i]) {
+      None    => None(),
+      Some(v) => myTraverseGo(xs, f, i + 1, len, arrayAppend(acc, v))
+    }
+  };
+}
+```
 
 ---
 

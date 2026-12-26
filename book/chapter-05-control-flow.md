@@ -141,7 +141,73 @@ So: **range** is the object you get from these expressions; **for-in** consumes 
 
 ---
 
-## 4. FizzBuzz: a pure function and for-in
+## 4. Indefinite loops: `loop` and `break`
+
+For loops that run until a condition is met (not a fixed range), use **`loop`** with an explicit **`break`**. This construct is allowed in `interaction` bodies.
+
+> **Important — `while` is not a keyword in First.**
+> Writing `while (cond) { ... }` does *not* create a loop. `while` is parsed as an ordinary function call: `while(cond)` applied to the block `{ ... }`. The block executes exactly **once** and then falls through. If you want an indefinite loop, use `loop`/`break`.
+
+### Syntax
+
+```first
+loop {
+    if (!cond) { break; } else {};
+    // body
+};
+```
+
+The `break` exits the innermost `loop`. The `else {}` branch is required because `if` is an expression and both branches must have the same type (`Unit`).
+
+### Example: read until a valid number is entered
+
+```first
+interaction readPositive() -> Int {
+    loop {
+        let s = readLine();
+        let n = strToInt(s);
+        if (n > 0) {
+            return n;
+        } else {
+            println("Please enter a positive number.");
+        };
+    };
+    return 0;  // unreachable; satisfies the type checker
+}
+```
+
+### Example: iterate over an array by index in an interaction
+
+```first
+interaction printItems(items: Array<String>) -> Unit {
+    let i = 0;
+    let n = arrayLength(items);
+    loop {
+        if (i >= n) { break; } else {};
+        println(items[i]);
+        i = i + 1;
+    };
+    return;
+}
+```
+
+> **In pure `function` bodies, `loop` is not allowed** (it is restricted to interactions). Use `for-in` for bounded iteration, or **tail recursion** for indefinite loops that must stay pure.
+
+### Tail recursion alternative for pure functions
+
+```first
+function sumUntilZero(xs: Array<Int>, i: Int, acc: Int) -> Int {
+    return if (i >= arrayLength(xs) || xs[i] == 0) {
+        acc
+    } else {
+        sumUntilZero(xs, i + 1, acc + xs[i])
+    };
+}
+```
+
+---
+
+## 5. FizzBuzz: a pure function and for-in
 
 **FizzBuzz** is a classic exercise: for an integer `n`,
 
@@ -230,6 +296,8 @@ Running this program prints the classic FizzBuzz output for 1 through 30.
 | **For-in** | `for x in iterable { ... }` — allowed in both functions and interactions; iterable = range or array. |
 | **Range (default step)** | `start..end` (exclusive end), `start..=end` (inclusive end); step 1. |
 | **Range (custom step)** | `start, second..end` or `start, second..=end`; step = second − start. |
+| **loop / break** | `loop { if (!cond) { break; } else {}; body }` — indefinite loop in `interaction` bodies only. |
+| **`while` is NOT a loop** | `while(cond) { ... }` runs the body once and stops. Use `loop`/`break` instead. |
 | **FizzBuzz** | Pure function `fizzBuzz(n: Int) -> String`; main uses `for i in 1..=30 { println(fizzBuzz(i)); }`. |
 
 ---
