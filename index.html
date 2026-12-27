@@ -688,6 +688,31 @@ footer a:hover { color: var(--ink); }
       <div style="font-weight:600;margin-bottom:0.35rem">Math</div>
       <div style="font-size:0.82rem;color:var(--ink-2);line-height:1.6"><code>sin</code> · <code>cos</code> · <code>sqrt</code> · <code>pow</code> · <code>exp</code> · <code>log</code> · <code>floor</code> · <code>ceil</code> · <code>min</code> · <code>max</code> · <code>pi</code> · <code>e</code></div>
     </div>
+    <div style="background:var(--bg-alt);border:1px solid var(--border);border-radius:10px;padding:1rem 1.1rem">
+      <div style="font-family:var(--mono);font-size:0.78rem;color:var(--accent);margin-bottom:0.4rem">import * "Path"</div>
+      <div style="font-weight:600;margin-bottom:0.35rem">Path <span style="font-size:0.72rem;font-weight:400;color:var(--ink-3)">(pure functions)</span></div>
+      <div style="font-size:0.82rem;color:var(--ink-2);line-height:1.6"><code>basename</code> · <code>dirname</code> · <code>extension</code> · <code>stem</code> · <code>isAbsolute</code> · <code>pathJoin</code> · <code>pathNormalize</code></div>
+    </div>
+    <div style="background:var(--bg-alt);border:1px solid var(--border);border-radius:10px;padding:1rem 1.1rem">
+      <div style="font-family:var(--mono);font-size:0.78rem;color:var(--accent);margin-bottom:0.4rem">import * "FS"</div>
+      <div style="font-weight:600;margin-bottom:0.35rem">FS</div>
+      <div style="font-size:0.82rem;color:var(--ink-2);line-height:1.6">Refined types: <code>FileInfo</code> · <code>UnixMode</code>. <code>statFile</code> → <code>Result&lt;FileInfo,String&gt;</code> · <code>makeDir</code> · <code>walkDirMaxDepth(path, Nat)</code> · <code>setPermissions(path, UnixMode)</code> · <code>globPaths</code></div>
+    </div>
+    <div style="background:var(--bg-alt);border:1px solid var(--border);border-radius:10px;padding:1rem 1.1rem">
+      <div style="font-family:var(--mono);font-size:0.78rem;color:var(--accent);margin-bottom:0.4rem">import * "OS"</div>
+      <div style="font-weight:600;margin-bottom:0.35rem">OS</div>
+      <div style="font-size:0.82rem;color:var(--ink-2);line-height:1.6"><code>getArgs</code> · <code>getEnv</code> · <code>getEnvSafe</code> · <code>setEnv</code> · <code>unsetEnv</code> · <code>homeDir</code> · <code>exitProgram</code></div>
+    </div>
+    <div style="background:var(--bg-alt);border:1px solid var(--border);border-radius:10px;padding:1rem 1.1rem">
+      <div style="font-family:var(--mono);font-size:0.78rem;color:var(--accent);margin-bottom:0.4rem">import * "Net"</div>
+      <div style="font-weight:600;margin-bottom:0.35rem">Net</div>
+      <div style="font-size:0.82rem;color:var(--ink-2);line-height:1.6">Refined <code>Port</code> type. <code>connectSafe(host, Port)</code> · <code>sendAll</code> · <code>recvStrSafe</code> · <code>setTimeout(stream, Nat)</code> · <code>udpBind</code> · <code>resolveDns</code></div>
+    </div>
+    <div style="background:var(--bg-alt);border:1px solid var(--border);border-radius:10px;padding:1rem 1.1rem">
+      <div style="font-family:var(--mono);font-size:0.78rem;color:var(--accent);margin-bottom:0.4rem">import * "Http"</div>
+      <div style="font-weight:600;margin-bottom:0.35rem">Http</div>
+      <div style="font-size:0.82rem;color:var(--ink-2);line-height:1.6"><code>getSafe</code> · <code>postSafe</code> · <code>put</code> · <code>patch</code> · <code>deleteReq</code> · <code>respBody</code> · <code>respStatus</code> · <code>respHeader</code></div>
+    </div>
   </div>
   <a href="book.html#appendix-I-stdlib-reference" style="display:inline-flex;align-items:center;gap:0.5rem;background:var(--accent);color:#fff;font-weight:600;font-size:0.9rem;padding:0.6rem 1.2rem;border-radius:8px;text-decoration:none">
     📖 Full stdlib reference with examples →
@@ -700,7 +725,7 @@ footer a:hover { color: var(--ink); }
   <div class="section-label">Ecosystem</div>
   <h2>First doesn't stand alone</h2>
   <div class="eco-grid">
-    <div class="eco-card"><h3>🔧 first (compiler)</h3><p>The compiler, standard library, language spec, test suite, and <span class="mono-inline">fir</span> package manager. Targets macOS and Linux on x86_64 and arm64. Current release: v0.7.0.</p><a class="eco-link" href="https://github.com/akkeshavan/first" target="_blank" rel="noopener">github.com/akkeshavan/first ↗</a></div>
+    <div class="eco-card"><h3>🔧 first (compiler)</h3><p>The compiler, standard library, language spec, test suite, and <span class="mono-inline">fir</span> package manager. Targets macOS and Linux on x86_64 and arm64. Current release: v0.7.4.</p><a class="eco-link" href="https://github.com/akkeshavan/first" target="_blank" rel="noopener">github.com/akkeshavan/first ↗</a></div>
     <div class="eco-card"><h3>📦 first-packages</h3><p>15 official packages — random numbers, base64, hashing, logging, CLI parsing, collections, parser combinators, regex, process, UUID, property testing, serialization (serde), SQLite, and algebraic laws. All ship <span class="mono-inline">darwin-arm64</span> and <span class="mono-inline">linux-x86_64</span> <span class="mono-inline">.fpkg</span> artifacts.</p><a class="eco-link" href="https://github.com/akkeshavan/first-packages" target="_blank" rel="noopener">github.com/akkeshavan/first-packages ↗</a></div>
     <div class="eco-card"><h3>⚖ first-laws</h3><p>Algebraic laws for First's standard type classes — formally stated monad, functor, applicative, and traversable laws for <code>Option&lt;T&gt;</code>, <code>Result&lt;T, E&gt;</code>, and <code>Array&lt;T&gt;</code>. Machine-checkable with the type checker.</p><a class="eco-link" href="https://github.com/akkeshavan/first-packages/tree/main/first-laws" target="_blank" rel="noopener">github.com/akkeshavan/first-packages/first-laws ↗</a></div>
     <div class="eco-card"><h3>📐 first-examples</h3><p>Runnable <span class="mono-inline">fir</span> projects for every chapter of this book, plus standalone applications: a blog-post verifier, theorem-proving applications, and type-level guarantee demos.</p><a class="eco-link" href="https://github.com/akkeshavan/first-examples" target="_blank" rel="noopener">github.com/akkeshavan/first-examples ↗</a></div>
