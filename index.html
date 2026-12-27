@@ -426,7 +426,7 @@ footer a:hover { color: var(--ink); }
     <div class="feat"><div class="feat-icon">🔒</div><h3>Built-in theorem prover</h3><p>Tactics like <code>ring</code>, <code>omega</code>, <code>linarith</code>, and <code>simp</code> let you prove properties of functions in the same source file — no separate proof tool.</p></div>
     <div class="feat"><div class="feat-icon">🧩</div><h3>Refinement types</h3><p>Annotate any parameter as <code>{x: T | predicate}</code>. The compiler checks call sites with Z3. Contracts live in the type, not in test files.</p></div>
     <div class="feat"><div class="feat-icon">🤖</div><h3>AI-powered errors</h3><p>Pass <code>--ai-errors</code> to get plain-English explanations of every type error from Claude, GPT-4o, DeepSeek, or Kimi — provider-agnostic, opt-in.</p></div>
-    <div class="feat"><div class="feat-icon">↔</div><h3>Algebraic effect rows</h3><p>Declare which effects an interaction may perform with <code>interaction&lt;IO, DB&gt;</code> syntax. The compiler rejects any effect leak at compile time. <code>--strict</code> enforces effect rows everywhere and bans <code>var</code> in pure functions.</p></div>
+    <div class="feat"><div class="feat-icon">↔</div><h3>Algebraic effect rows</h3><p>Declare which effects an interaction may perform with <code>interaction&lt;IO, DB&gt;</code> syntax. The compiler rejects any effect leak at compile time. <code>--force-effects</code> enforces rows project-wide; <code>var</code> in pure functions is always an error.</p></div>
     <div class="feat"><div class="feat-icon">∀</div><h3>Dependent types</h3><p>Length-indexed vectors, sigma types, type-returning functions, universe polymorphism — without leaving the familiar C-style syntax.</p></div>
   </div>
 </section>
@@ -437,7 +437,7 @@ footer a:hover { color: var(--ink); }
   <div class="monadic-inner">
     <div class="section-label">v0.7 — What's New</div>
     <h2>Algebraic effect rows</h2>
-    <p style="color:var(--ink-2);max-width:60ch;line-height:1.65">Declare exactly which effects an interaction is allowed to perform. The compiler enforces the annotation at compile time — any call to an operation outside the declared row is a type error. Add <code class="monadic-note" style="background:var(--bg-alt)">--strict</code> to require rows everywhere.</p>
+    <p style="color:var(--ink-2);max-width:60ch;line-height:1.65">Declare exactly which effects an interaction is allowed to perform. The compiler enforces the annotation at compile time — any call to an operation outside the declared row is a type error. Add <code class="monadic-note" style="background:var(--bg-alt)">--force-effects</code> to require rows everywhere. <a href="https://youtu.be/FlxeVpR_OMA" target="_blank" rel="noopener" style="color:var(--accent);font-weight:600;white-space:nowrap">▶ Watch: Algebra of Effects</a></p>
     <div class="monadic-split">
       <div class="monadic-pane">
         <span class="pane-label before">Declare effects</span>
@@ -481,10 +481,10 @@ footer a:hover { color: var(--ink); }
 }
 <span class="cm">// error: 'query' belongs to DB, not IO</span>
 
-<span class="cm">// --strict: rows required everywhere</span>
-<span class="cm">// + var banned in pure functions</span>
+<span class="cm">// --force-effects: rows required everywhere</span>
+<span class="cm">// var in pure functions: always an error</span>
 <span class="kw">function</span> <span class="nm">add</span>(a: <span class="ty">Int</span>, b: <span class="ty">Int</span>) -> <span class="ty">Int</span> {
-  <span class="kw">var</span> x = a + b; <span class="cm">// ✗ in --strict mode</span>
+  <span class="kw">var</span> x = a + b; <span class="cm">// ✗ use let (--allow-var to opt out)</span>
   <span class="kw">return</span> x;
 }
 
@@ -495,7 +495,7 @@ footer a:hover { color: var(--ink); }
   simp;
 }</pre>
         </div>
-        <p class="monadic-note">Existing code without row annotations is unchanged — effect rows are opt-in. Use <code>--strict</code> to enforce them project-wide.</p>
+        <p class="monadic-note">Existing code without row annotations is unchanged — effect rows are opt-in. Use <code>--force-effects</code> to enforce them project-wide.</p>
       </div>
     </div>
   </div>
