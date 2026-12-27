@@ -638,6 +638,64 @@ footer a:hover { color: var(--ink); }
 
 <hr class="divider">
 
+<section class="section" id="stdlib">
+  <div class="section-label">Standard Library</div>
+  <h2>Built-ins and stdlib modules</h2>
+  <p style="color:var(--ink-2);max-width:60ch;line-height:1.65;margin-bottom:1.75rem">First ships a standard library of pure functions, I/O interactions, and data structures. Built-ins are always in scope; everything else is a one-line import.</p>
+  <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:0.75rem;margin-bottom:1.75rem">
+    <div style="background:var(--bg-alt);border:1px solid var(--border);border-radius:10px;padding:1rem 1.1rem">
+      <div style="font-family:var(--mono);font-size:0.78rem;color:var(--accent);margin-bottom:0.4rem">built-in · no import</div>
+      <div style="font-weight:600;margin-bottom:0.35rem">Core built-ins</div>
+      <div style="font-size:0.82rem;color:var(--ink-2);line-height:1.6"><code>println</code> · <code>arrayLength</code> · <code>filter</code> · <code>reduce</code> · <code>insertAt</code> · <code>deleteAt</code> · <code>intToString</code> · <code>floatToString</code> · <code>stringToInt</code></div>
+    </div>
+    <div style="background:var(--bg-alt);border:1px solid var(--border);border-radius:10px;padding:1rem 1.1rem">
+      <div style="font-family:var(--mono);font-size:0.78rem;color:var(--accent);margin-bottom:0.4rem">auto-imported</div>
+      <div style="font-weight:600;margin-bottom:0.35rem">Prelude</div>
+      <div style="font-size:0.82rem;color:var(--ink-2);line-height:1.6"><code>Option&lt;T&gt;</code> · <code>Result&lt;T,E&gt;</code> · <code>some</code> · <code>none</code> · <code>ok</code> · <code>err</code> · <code>unwrapOr</code> · <code>andThen</code> · <code>Nat</code> · <code>Pos</code></div>
+    </div>
+    <div style="background:var(--bg-alt);border:1px solid var(--border);border-radius:10px;padding:1rem 1.1rem">
+      <div style="font-family:var(--mono);font-size:0.78rem;color:var(--accent);margin-bottom:0.4rem">import * "Array"</div>
+      <div style="font-weight:600;margin-bottom:0.35rem">Array</div>
+      <div style="font-size:0.82rem;color:var(--ink-2);line-height:1.6"><code>map</code> · <code>flatMap</code> · <code>find</code> · <code>any</code> · <code>all</code> · <code>concat</code> · <code>reverse</code> · <code>zip</code> · <code>sortBy</code> · <code>indexOf</code></div>
+    </div>
+    <div style="background:var(--bg-alt);border:1px solid var(--border);border-radius:10px;padding:1rem 1.1rem">
+      <div style="font-family:var(--mono);font-size:0.78rem;color:var(--accent);margin-bottom:0.4rem">import * "Strings"</div>
+      <div style="font-weight:600;margin-bottom:0.35rem">Strings</div>
+      <div style="font-size:0.82rem;color:var(--ink-2);line-height:1.6"><code>length</code> · <code>substring</code> · <code>trim</code> · <code>toUpper</code> · <code>toLower</code> · <code>split</code> · <code>replace</code> · <code>joinWith</code> · <code>lines</code></div>
+    </div>
+    <div style="background:var(--bg-alt);border:1px solid var(--border);border-radius:10px;padding:1rem 1.1rem">
+      <div style="font-family:var(--mono);font-size:0.78rem;color:var(--accent);margin-bottom:0.4rem">import * "IO"</div>
+      <div style="font-weight:600;margin-bottom:0.35rem">IO</div>
+      <div style="font-size:0.82rem;color:var(--ink-2);line-height:1.6"><code>readFile</code> · <code>writeFile</code> · <code>appendFile</code> · <code>fileExists</code> · <code>deleteFile</code> · <code>listDir</code> · safe <code>Result</code> variants</div>
+    </div>
+    <div style="background:var(--bg-alt);border:1px solid var(--border);border-radius:10px;padding:1rem 1.1rem">
+      <div style="font-family:var(--mono);font-size:0.78rem;color:var(--accent);margin-bottom:0.4rem">import * "Date"</div>
+      <div style="font-weight:600;margin-bottom:0.35rem">Date</div>
+      <div style="font-size:0.82rem;color:var(--ink-2);line-height:1.6"><code>now</code> · <code>format</code> · <code>parse</code> · <code>getYear</code> · <code>getMonth</code> · <code>getDay</code> · <code>addSeconds</code></div>
+    </div>
+    <div style="background:var(--bg-alt);border:1px solid var(--border);border-radius:10px;padding:1rem 1.1rem">
+      <div style="font-family:var(--mono);font-size:0.78rem;color:var(--accent);margin-bottom:0.4rem">import * "HashMap"</div>
+      <div style="font-weight:600;margin-bottom:0.35rem">HashMap</div>
+      <div style="font-size:0.82rem;color:var(--ink-2);line-height:1.6"><code>newMap</code> · <code>mapInsert</code> · <code>mapGet</code> · <code>mapContains</code> · <code>mapRemove</code> · <code>mapSize</code> · <code>mapFree</code></div>
+    </div>
+    <div style="background:var(--bg-alt);border:1px solid var(--border);border-radius:10px;padding:1rem 1.1rem">
+      <div style="font-family:var(--mono);font-size:0.78rem;color:var(--accent);margin-bottom:0.4rem">import * "Vec"</div>
+      <div style="font-weight:600;margin-bottom:0.35rem">Vec&lt;T, n&gt;</div>
+      <div style="font-size:0.82rem;color:var(--ink-2);line-height:1.6">Length-indexed arrays. <code>head</code> · <code>tail</code> · <code>vzip</code> · <code>replicate</code> · <code>vecConcat</code> · <code>safeGet</code></div>
+    </div>
+    <div style="background:var(--bg-alt);border:1px solid var(--border);border-radius:10px;padding:1rem 1.1rem">
+      <div style="font-family:var(--mono);font-size:0.78rem;color:var(--accent);margin-bottom:0.4rem">import * "Math"</div>
+      <div style="font-weight:600;margin-bottom:0.35rem">Math</div>
+      <div style="font-size:0.82rem;color:var(--ink-2);line-height:1.6"><code>sin</code> · <code>cos</code> · <code>sqrt</code> · <code>pow</code> · <code>exp</code> · <code>log</code> · <code>floor</code> · <code>ceil</code> · <code>min</code> · <code>max</code> · <code>pi</code> · <code>e</code></div>
+    </div>
+  </div>
+  <a href="book.html?ch=appendix-I-stdlib-reference" style="display:inline-flex;align-items:center;gap:0.5rem;background:var(--accent);color:#fff;font-weight:600;font-size:0.9rem;padding:0.6rem 1.2rem;border-radius:8px;text-decoration:none">
+    📖 Full stdlib reference with examples →
+  </a>
+</section>
+
+<hr class="divider">
+
 <section class="section" id="ecosystem">
   <div class="section-label">Ecosystem</div>
   <h2>First doesn't stand alone</h2>
