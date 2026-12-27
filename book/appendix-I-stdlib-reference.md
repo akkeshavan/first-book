@@ -1023,6 +1023,252 @@ function demo() -> Unit {
 
 ---
 
+## 15. Path module
+
+Pure path string manipulation — no I/O, no imports of effects.
+
+```first
+interaction main() -> Unit {
+  import * "Path"
+  let p = "/home/user/projects/app.rs";
+  println(basename(p));            // "app.rs"
+  println(dirname(p));             // "/home/user/projects"
+  println(extension(p));           // "rs"
+  println(stem(p));                // "app"
+  println(boolToString(isAbsolute(p))); // "true"
+  println(join(["a", "b", "c"])); // "a/b/c"
+  println(normalize("/a/b/../c")); // "/a/c"
+}
+```
+
+**`basename(path: String) -> String`** — last component (strips trailing slashes).  
+**`dirname(path: String) -> String`** — parent directory.  
+**`extension(path: String) -> String`** — extension without dot; `""` if none.  
+**`stem(path: String) -> String`** — basename without extension.  
+**`isAbsolute(path: String) -> Bool`** — `true` if path starts with `/`.  
+**`join(parts: Array<String>) -> String`** — join segments with `/`.  
+**`normalize(path: String) -> String`** — resolve `.` and `..` components.
+
+---
+
+## 16. FS module
+
+Filesystem interactions. All mutating functions return `Result<T, String>` with an OS error on failure.
+
+```first
+interaction main() -> Unit {
+  import * "FS"
+
+  // Current directory
+  match getCwd() {
+    Ok(d) => println("cwd: " + d),
+    Err(e) => println("error: " + e)
+  };
+
+  // Create / remove directories
+  match makeDir("/tmp/myapp") {
+    Ok(_) => println("created"),
+    Err(e) => println(e)
+  };
+  match removeDirAll("/tmp/myapp") {
+    Ok(_) => println("removed"),
+    Err(e) => println(e)
+  };
+
+  // File metadata
+  match statFile("/etc/hosts") {
+    Ok(h) => {
+      println("size: " + intToString(fileInfoSize(h)));
+      println("isFile: " + boolToString(fileInfoIsFile(h)));
+    }
+    Err(e) => println(e)
+  };
+
+  // Temp files
+  match createTempFile("myapp") {
+    Ok(path) => println("temp: " + path),
+    Err(e)   => println(e)
+  };
+
+  // Glob
+  let headers = glob("/usr/include/*.h");
+  println("headers: " + intToString(arrayLength(headers)));
+}
+```
+
+**Directory**  
+`getCwd() -> Result<String, String>` · `setCwd(path) -> Result<Unit, String>`  
+`makeDir(path) -> Result<Unit, String>` — creates all parent directories.  
+`removeDir(path) -> Result<Unit, String>` — empty directory only.  
+`removeDirAll(path) -> Result<Unit, String>` — recursive delete.  
+`walkDir(path) -> Array<String>` · `walkDirMaxDepth(path, n) -> Array<String>`
+
+**Files**  
+`renameFile(src, dst) -> Result<Unit, String>` · `copyFile(src, dst) -> Result<Unit, String>`  
+`truncateFile(path, size) -> Result<Unit, String>` · `realPath(path) -> Result<String, String>`  
+`createTempFile(prefix) -> Result<String, String>` · `createTempDir(prefix) -> Result<String, String>`
+
+**Symlinks**  
+`createSymlink(target, link) -> Result<Unit, String>` · `readSymlink(path) -> Result<String, String>`
+
+**Metadata** (via opaque `Int` handle from `statFile` / `lstatFile`)  
+`statFile(path) -> Result<Int, String>` · `lstatFile(path) -> Result<Int, String>`  
+`fileInfoSize(h) -> Int` · `fileInfoIsFile(h) -> Bool` · `fileInfoIsDir(h) -> Bool`  
+`fileInfoIsSymlink(h) -> Bool` · `fileInfoPermissions(h) -> Int`  
+`fileInfoModifiedAt(h) -> Int` · `fileInfoAccessedAt(h) -> Int` (Unix timestamps)
+
+**Permissions**  
+`isReadable(path) -> Bool` · `isWritable(path) -> Bool` · `isExecutable(path) -> Bool`  
+`setPermissions(path, mode) -> Result<Unit, String>` — `mode` is octal (e.g. `0o755` = 493)
+
+**Glob**  
+`glob(pattern) -> Array<String>` — shell glob expansion; returns matching paths.
+
+---
+
+## 17. OS module (extended)
+
+```first
+interaction main() -> Unit {
+  import * "OS"
+
+  // Safe env access
+  match getEnvSafe("HOME") {
+    Ok(h)  => println("home: " + h),
+    Err(e) => println(e)
+  };
+
+  // Set / unset
+  match setEnv("MY_VAR", "hello") {
+    Ok(_)  => println("set"),
+    Err(e) => println(e)
+  };
+  match unsetEnv("MY_VAR") {
+    Ok(_)  => println("unset"),
+    Err(e) => println(e)
+  };
+
+  // Home directory
+  match homeDir() {
+    Ok(h)  => println(h),
+    Err(e) => println(e)
+  };
+}
+```
+
+**`getEnv(key) -> String`** — returns `""` if not set (unsafe).  
+**`getEnvSafe(key) -> Result<String, String>`** — `Err` if not set.  
+**`setEnv(key, val) -> Result<Unit, String>`** · **`unsetEnv(key) -> Result<Unit, String>`**  
+**`homeDir() -> Result<String, String>`** — reads `$HOME`.
+
+---
+
+## 18. Net module (extended)
+
+TCP and UDP socket I/O with safe wrappers.
+
+```first
+interaction main() -> Unit {
+  import * "Net"
+
+  // DNS
+  match resolveDns("example.com") {
+    Ok(ip) => println("IP: " + ip),
+    Err(e) => println(e)
+  };
+
+  // TCP connect (safe)
+  match connectSafe("example.com", 80) {
+    Ok(fd) => {
+      match sendAll(fd, "GET / HTTP/1.0\r\n\r\n") {
+        Ok(_)  => println("sent"),
+        Err(e) => println(e)
+      };
+      closeStream(fd);
+    }
+    Err(e) => println(e)
+  };
+
+  // UDP
+  match udpBind("0.0.0.0", 9999) {
+    Ok(sock) => {
+      match udpRecv(sock) {
+        Ok(msg) => println("got: " + msg),
+        Err(e)  => println(e)
+      }
+    }
+    Err(e) => println(e)
+  };
+}
+```
+
+**Type aliases**: `TcpStream = Int`, `TcpListener = Int`, `UdpSocket = Int`
+
+**Unsafe TCP** (original)  
+`connect(host, port) -> TcpStream` · `sendStr(stream, data) -> Int` · `recvStr(stream) -> String`  
+`closeStream(stream) -> Unit` · `bindListen(host, port) -> TcpListener` · `acceptConn(listener) -> TcpStream`
+
+**Safe TCP**  
+`connectSafe(host, port) -> Result<TcpStream, String>`  
+`sendStrSafe(stream, data) -> Result<Int, String>` · `recvStrSafe(stream) -> Result<String, String>`  
+`acceptSafe(listener) -> Result<TcpStream, String>`
+
+**Socket options**  
+`setTimeout(stream, ms) -> Result<Unit, String>`  
+`sendAll(stream, data) -> Result<Unit, String>` — loops until all bytes sent  
+`setNoDelay(stream) -> Result<Unit, String>` — disables Nagle algorithm  
+`localAddr(stream) -> Result<String, String>` · `peerAddr(stream) -> Result<String, String>` — `"ip:port"` strings
+
+**DNS / host**  
+`hostname() -> Result<String, String>` · `resolveDns(host) -> Result<String, String>`
+
+**UDP**  
+`udpBind(host, port) -> Result<UdpSocket, String>`  
+`udpSend(sock, host, port, data) -> Result<Int, String>`  
+`udpRecv(sock) -> Result<String, String>`
+
+---
+
+## 19. Http module (extended)
+
+```first
+interaction main() -> Unit {
+  import * "Http"
+
+  // Simple GET
+  let h = get("http://httpbin.org/get");
+  println("status: " + intToString(respStatus(h)));
+  println("body: " + respBody(h));
+
+  // Safe GET (errors on non-2xx)
+  match getSafe("http://httpbin.org/get") {
+    Ok(h)  => println("ok: " + intToString(respStatus(h))),
+    Err(e) => println("fail: " + e)
+  };
+
+  // POST / PUT / PATCH / DELETE
+  let p = post("http://httpbin.org/post", "{\"key\":\"val\"}", "application/json");
+  let pu = put("http://httpbin.org/put", "data", "text/plain");
+  let d = deleteReq("http://httpbin.org/delete");
+  let pa = patch("http://httpbin.org/patch", "x", "text/plain");
+  println("put status: " + intToString(respStatus(pu)));
+
+  // Header lookup
+  let ct = respHeader(h, "Content-Type");
+  println("Content-Type: " + ct);
+}
+```
+
+**`get(url) -> HttpHandle`** · **`getSafe(url) -> Result<HttpHandle, String>`**  
+**`post(url, body, contentType) -> HttpHandle`** · **`postSafe(...) -> Result<HttpHandle, String>`**  
+**`put(url, body, contentType) -> HttpHandle`** · **`patch(url, body, contentType) -> HttpHandle`**  
+**`deleteReq(url) -> HttpHandle`** · **`request(method, url, body) -> HttpHandle`**  
+**`respStatus(h) -> Int`** · **`respBody(h) -> String`** · **`respHeadersJson(h) -> String`**  
+**`respHeader(h, name) -> String`** — look up a single response header by name.  
+**`ok(h) -> Bool`** — true if status is 2xx.
+
+---
+
 ## 14. Quick-reference table
 
 | Module | Import | Key functions |
@@ -1040,3 +1286,8 @@ function demo() -> Unit {
 | `Option` | `import * "Option"` | `map`, `flatMap`, `filter`, `zip`, `orElse`, `sequence` |
 | `Result` | `import * "Result"` | `mapErr`, `orElse`, `fromOption`, `toOption`, `sequenceResult` |
 | `Nat` | `import * "Nat"` | `natToInt`, `intToNat`, `add`, `mul`, `sub`, `pred`, `leq`, `eq` |
+| `Path` | `import * "Path"` | `basename`, `dirname`, `extension`, `stem`, `isAbsolute`, `join`, `normalize` |
+| `FS` | `import * "FS"` | `getCwd`, `makeDir`, `removeDir`, `walkDir`, `statFile`, `glob`, `createTempFile` + `*Safe` wrappers |
+| `OS` | `import * "OS"` | `getEnvSafe`, `setEnv`, `unsetEnv`, `homeDir` |
+| `Net` | `import * "Net"` | `connectSafe`, `sendAll`, `recvStrSafe`, `hostname`, `resolveDns`, `udpBind`, `udpSend`, `udpRecv` |
+| `Http` | `import * "Http"` | `get`, `post`, `put`, `patch`, `deleteReq`, `getSafe`, `postSafe`, `respBody`, `respHeader` |
