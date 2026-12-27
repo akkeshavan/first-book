@@ -1091,7 +1091,7 @@ interaction main() -> Unit {
   };
 
   // Glob
-  let headers = glob("/usr/include/*.h");
+  let headers = globPaths("/usr/include/*.h");
   println("headers: " + intToString(arrayLength(headers)));
 }
 ```
@@ -1122,7 +1122,7 @@ interaction main() -> Unit {
 `setPermissions(path, mode) -> Result<Unit, String>` — `mode` is octal (e.g. `0o755` = 493)
 
 **Glob**  
-`glob(pattern) -> Array<String>` — shell glob expansion; returns matching paths.
+`globPaths(pattern) -> Array<String>` — shell glob with `~` and `{a,b}` expansion; returns matching paths.
 
 ---
 
