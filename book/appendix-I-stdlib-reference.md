@@ -1025,19 +1025,18 @@ function demo() -> Unit {
 
 ## 15. Path module
 
-Pure path string manipulation — no I/O, no imports of effects.
+Pure path string manipulation — all exports are `function` (no I/O, no effects).
 
 ```first
-interaction main() -> Unit {
+function demo(p: String) -> Unit {
   import * "Path"
-  let p = "/home/user/projects/app.rs";
-  println(basename(p));            // "app.rs"
-  println(dirname(p));             // "/home/user/projects"
-  println(extension(p));           // "rs"
-  println(stem(p));                // "app"
-  println(boolToString(isAbsolute(p))); // "true"
-  println(join(["a", "b", "c"])); // "a/b/c"
-  println(normalize("/a/b/../c")); // "/a/c"
+  println(basename(p));                    // "app.rs"
+  println(dirname(p));                     // "/home/user/projects"
+  println(extension(p));                   // "rs"
+  println(stem(p));                        // "app"
+  println(toString(isAbsolute(p)));        // "true"
+  println(pathJoin(["a", "b", "c"]));     // "a/b/c"
+  println(pathNormalize("/a/b/../c"));     // "/a/c"
 }
 ```
 
@@ -1046,8 +1045,8 @@ interaction main() -> Unit {
 **`extension(path: String) -> String`** — extension without dot; `""` if none.  
 **`stem(path: String) -> String`** — basename without extension.  
 **`isAbsolute(path: String) -> Bool`** — `true` if path starts with `/`.  
-**`join(parts: Array<String>) -> String`** — join segments with `/`.  
-**`normalize(path: String) -> String`** — resolve `.` and `..` components.
+**`pathJoin(parts: Array<String>) -> String`** — join segments with `/`.  
+**`pathNormalize(path: String) -> String`** — resolve `.` and `..` components.
 
 ---
 
@@ -1101,25 +1100,29 @@ interaction main() -> Unit {
 `makeDir(path) -> Result<Unit, String>` — creates all parent directories.  
 `removeDir(path) -> Result<Unit, String>` — empty directory only.  
 `removeDirAll(path) -> Result<Unit, String>` — recursive delete.  
-`walkDir(path) -> Array<String>` · `walkDirMaxDepth(path, n) -> Array<String>`
+`walkDir(path) -> Array<String>` · `walkDirMaxDepth(path, maxDepth: Nat) -> Array<String>`
 
 **Files**  
 `renameFile(src, dst) -> Result<Unit, String>` · `copyFile(src, dst) -> Result<Unit, String>`  
-`truncateFile(path, size) -> Result<Unit, String>` · `realPath(path) -> Result<String, String>`  
+`truncateFile(path, size: Nat) -> Result<Unit, String>` · `realPath(path) -> Result<String, String>`  
 `createTempFile(prefix) -> Result<String, String>` · `createTempDir(prefix) -> Result<String, String>`
 
 **Symlinks**  
 `createSymlink(target, link) -> Result<Unit, String>` · `readSymlink(path) -> Result<String, String>`
 
-**Metadata** (via opaque `Int` handle from `statFile` / `lstatFile`)  
-`statFile(path) -> Result<Int, String>` · `lstatFile(path) -> Result<Int, String>`  
-`fileInfoSize(h) -> Int` · `fileInfoIsFile(h) -> Bool` · `fileInfoIsDir(h) -> Bool`  
-`fileInfoIsSymlink(h) -> Bool` · `fileInfoPermissions(h) -> Int`  
-`fileInfoModifiedAt(h) -> Int` · `fileInfoAccessedAt(h) -> Int` (Unix timestamps)
+**Refined types**  
+`type FileInfo = Int` — opaque handle returned by `statFile`/`lstatFile`.  
+`type UnixMode = {{ m: Int where m >= 0 && m <= 511 }}` — permission bits (0–511, i.e. octal 0–0o777).
+
+**Metadata**  
+`statFile(path) -> Result<FileInfo, String>` · `lstatFile(path) -> Result<FileInfo, String>`  
+`fileInfoSize(h: FileInfo) -> Nat` · `fileInfoIsFile(h: FileInfo) -> Bool` · `fileInfoIsDir(h: FileInfo) -> Bool`  
+`fileInfoIsSymlink(h: FileInfo) -> Bool` · `fileInfoPermissions(h: FileInfo) -> UnixMode`  
+`fileInfoModifiedAt(h: FileInfo) -> Nat` · `fileInfoAccessedAt(h: FileInfo) -> Nat` (Unix timestamps)
 
 **Permissions**  
 `isReadable(path) -> Bool` · `isWritable(path) -> Bool` · `isExecutable(path) -> Bool`  
-`setPermissions(path, mode) -> Result<Unit, String>` — `mode` is octal (e.g. `0o755` = 493)
+`setPermissions(path, mode: UnixMode) -> Result<Unit, String>` — `mode` checked in range 0–511 at compile time
 
 **Glob**  
 `globPaths(pattern) -> Array<String>` — shell glob with `~` and `{a,b}` expansion; returns matching paths.
@@ -1204,17 +1207,20 @@ interaction main() -> Unit {
 
 **Type aliases**: `TcpStream = Int`, `TcpListener = Int`, `UdpSocket = Int`
 
+**Refined type**  
+`type Port = {{ p: Int where p >= 1 && p <= 65535 }}` — valid TCP/UDP port number, checked at compile time.
+
 **Unsafe TCP** (original)  
-`connect(host, port) -> TcpStream` · `sendStr(stream, data) -> Int` · `recvStr(stream) -> String`  
-`closeStream(stream) -> Unit` · `bindListen(host, port) -> TcpListener` · `acceptConn(listener) -> TcpStream`
+`connect(host, port: Port) -> TcpStream` · `sendStr(stream, data) -> Int` · `recvStr(stream) -> String`  
+`closeStream(stream) -> Unit` · `bindListen(host, port: Port) -> TcpListener` · `acceptConn(listener) -> TcpStream`
 
 **Safe TCP**  
-`connectSafe(host, port) -> Result<TcpStream, String>`  
+`connectSafe(host, port: Port) -> Result<TcpStream, String>`  
 `sendStrSafe(stream, data) -> Result<Int, String>` · `recvStrSafe(stream) -> Result<String, String>`  
 `acceptSafe(listener) -> Result<TcpStream, String>`
 
 **Socket options**  
-`setTimeout(stream, ms) -> Result<Unit, String>`  
+`setTimeout(stream, ms: Nat) -> Result<Unit, String>`  
 `sendAll(stream, data) -> Result<Unit, String>` — loops until all bytes sent  
 `setNoDelay(stream) -> Result<Unit, String>` — disables Nagle algorithm  
 `localAddr(stream) -> Result<String, String>` · `peerAddr(stream) -> Result<String, String>` — `"ip:port"` strings
@@ -1223,8 +1229,8 @@ interaction main() -> Unit {
 `hostname() -> Result<String, String>` · `resolveDns(host) -> Result<String, String>`
 
 **UDP**  
-`udpBind(host, port) -> Result<UdpSocket, String>`  
-`udpSend(sock, host, port, data) -> Result<Int, String>`  
+`udpBind(host, port: Port) -> Result<UdpSocket, String>`  
+`udpSend(sock, host, port: Port, data) -> Result<Int, String>`  
 `udpRecv(sock) -> Result<String, String>`
 
 ---
@@ -1286,8 +1292,8 @@ interaction main() -> Unit {
 | `Option` | `import * "Option"` | `map`, `flatMap`, `filter`, `zip`, `orElse`, `sequence` |
 | `Result` | `import * "Result"` | `mapErr`, `orElse`, `fromOption`, `toOption`, `sequenceResult` |
 | `Nat` | `import * "Nat"` | `natToInt`, `intToNat`, `add`, `mul`, `sub`, `pred`, `leq`, `eq` |
-| `Path` | `import * "Path"` | `basename`, `dirname`, `extension`, `stem`, `isAbsolute`, `join`, `normalize` |
-| `FS` | `import * "FS"` | `getCwd`, `makeDir`, `removeDir`, `walkDir`, `statFile`, `glob`, `createTempFile` + `*Safe` wrappers |
+| `Path` | `import * "Path"` | `basename`, `dirname`, `extension`, `stem`, `isAbsolute`, `pathJoin`, `pathNormalize` (all pure `function`) |
+| `FS` | `import * "FS"` | `getCwd`, `makeDir`, `removeDir`, `walkDir`, `statFile` → `Result<FileInfo,String>`; `fileInfoSize` → `Nat`; `fileInfoPermissions` → `UnixMode`; `setPermissions(path, UnixMode)`; `truncateFile(path, Nat)`; `glob`, `createTempFile` |
 | `OS` | `import * "OS"` | `getEnvSafe`, `setEnv`, `unsetEnv`, `homeDir` |
-| `Net` | `import * "Net"` | `connectSafe`, `sendAll`, `recvStrSafe`, `hostname`, `resolveDns`, `udpBind`, `udpSend`, `udpRecv` |
+| `Net` | `import * "Net"` | `type Port`; `connectSafe(host, Port)`, `bindListen(host, Port)`, `udpBind(host, Port)`, `udpSend(..., Port, ...)`; `setTimeout(stream, Nat)`; `sendAll`, `recvStrSafe`, `hostname`, `resolveDns` |
 | `Http` | `import * "Http"` | `get`, `post`, `put`, `patch`, `deleteReq`, `getSafe`, `postSafe`, `respBody`, `respHeader` |
