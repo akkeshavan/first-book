@@ -435,7 +435,7 @@ footer a:hover { color: var(--ink); }
 
 <section class="monadic-section">
   <div class="monadic-inner">
-    <div class="section-label">v0.7 — What's New</div>
+    <div class="section-label">v0.7.5 — What's New</div>
     <h2>Algebraic effect rows</h2>
     <p style="color:var(--ink-2);max-width:60ch;line-height:1.65">Declare exactly which effects an interaction is allowed to perform. The compiler enforces the annotation at compile time — any call to an operation outside the declared row is a type error. Add <code class="monadic-note" style="background:var(--bg-alt)">--force-effects</code> to require rows everywhere. <a href="https://youtu.be/FlxeVpR_OMA" target="_blank" rel="noopener" style="color:var(--accent);font-weight:600;white-space:nowrap">▶ Watch: Algebra of Effects</a></p>
     <div class="monadic-split">
@@ -496,6 +496,7 @@ footer a:hover { color: var(--ink); }
 }</pre>
         </div>
         <p class="monadic-note">Existing code without row annotations is unchanged — effect rows are opt-in. Use <code>--force-effects</code> to enforce them project-wide.</p>
+        <p class="monadic-note" style="margin-top:0.75rem">v0.7.5 also improves refinement type errors — violations now show the failing value and predicate in plain text (e.g. <code>0 does not satisfy (n &gt;= 1)</code>) instead of raw Z3 output.</p>
       </div>
     </div>
   </div>
@@ -532,7 +533,7 @@ footer a:hover { color: var(--ink); }
     <div class="tab-panel" id="panel-verify">
       <div class="install-block">
         <pre><span class="cmd">firstc --version</span>
-<span class="comment"># firstc version 0.6.1</span>
+<span class="comment"># firstc version 0.7.5</span>
 <span class="cmd">fir --help</span></pre>
       </div>
       <div class="install-block">
@@ -725,7 +726,7 @@ footer a:hover { color: var(--ink); }
   <div class="section-label">Ecosystem</div>
   <h2>First doesn't stand alone</h2>
   <div class="eco-grid">
-    <div class="eco-card"><h3>🔧 first (compiler)</h3><p>The compiler, standard library, language spec, test suite, and <span class="mono-inline">fir</span> package manager. Targets macOS and Linux on x86_64 and arm64. Current release: v0.7.4.</p><a class="eco-link" href="https://github.com/akkeshavan/first" target="_blank" rel="noopener">github.com/akkeshavan/first ↗</a></div>
+    <div class="eco-card"><h3>🔧 first (compiler)</h3><p>The compiler, standard library, language spec, test suite, and <span class="mono-inline">fir</span> package manager. Targets macOS and Linux on x86_64 and arm64. Current release: v0.7.5.</p><a class="eco-link" href="https://github.com/akkeshavan/first" target="_blank" rel="noopener">github.com/akkeshavan/first ↗</a></div>
     <div class="eco-card"><h3>📦 first-packages</h3><p>15 official packages — random numbers, base64, hashing, logging, CLI parsing, collections, parser combinators, regex, process, UUID, property testing, serialization (serde), SQLite, and algebraic laws. All ship <span class="mono-inline">darwin-arm64</span> and <span class="mono-inline">linux-x86_64</span> <span class="mono-inline">.fpkg</span> artifacts.</p><a class="eco-link" href="https://github.com/akkeshavan/first-packages" target="_blank" rel="noopener">github.com/akkeshavan/first-packages ↗</a></div>
     <div class="eco-card"><h3>⚖ first-laws</h3><p>Algebraic laws for First's standard type classes — formally stated monad, functor, applicative, and traversable laws for <code>Option&lt;T&gt;</code>, <code>Result&lt;T, E&gt;</code>, and <code>Array&lt;T&gt;</code>. Machine-checkable with the type checker.</p><a class="eco-link" href="https://github.com/akkeshavan/first-packages/tree/main/first-laws" target="_blank" rel="noopener">github.com/akkeshavan/first-packages/first-laws ↗</a></div>
     <div class="eco-card"><h3>📐 first-examples</h3><p>Runnable <span class="mono-inline">fir</span> projects for every chapter of this book, plus standalone applications: a blog-post verifier, theorem-proving applications, and type-level guarantee demos.</p><a class="eco-link" href="https://github.com/akkeshavan/first-examples" target="_blank" rel="noopener">github.com/akkeshavan/first-examples ↗</a></div>
