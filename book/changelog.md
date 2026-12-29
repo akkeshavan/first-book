@@ -2,9 +2,9 @@
 
 ---
 
-## v0.7.3 — 2026-12-29
+## v0.7.6 — 2026-12-29
 
-### Proof kernel: Phase 3 and Phase 4 — 20+ kernel-verified rules
+### Proof kernel: Phases 1–4 — 20+ kernel-verified rules
 
 The CIC proof kernel (`src/proof/checker.cpp`) now independently verifies proof terms for most structural and classical tactics. Tactics emit `ProofTerm` IR (8 constructors: FVar, BVar, Const, App, Lam, Pi, Let, Hole) and the kernel re-checks structural correctness using an LCF-style checker.
 
