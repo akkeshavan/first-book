@@ -2,6 +2,39 @@
 
 ---
 
+## v0.7.3 — 2026-12-29
+
+### Proof kernel: Phase 3 and Phase 4 — 20+ kernel-verified rules
+
+The CIC proof kernel (`src/proof/checker.cpp`) now independently verifies proof terms for most structural and classical tactics. Tactics emit `ProofTerm` IR (8 constructors: FVar, BVar, Const, App, Lam, Pi, Let, Hole) and the kernel re-checks structural correctness using an LCF-style checker.
+
+**Phase 3 — oracle-hole elimination for structural rules:**
+- `Eq.symm`, `Eq.trans` — now fully checked with EqType flip and midpoint inference
+- `Or.elim` — both branches checked; Or hypothesis verified
+- `False.elim` — argument type checked against `False`
+- `Not.intro` — Lam body checked against extended context
+- `Nat.rec` / `induction` — k typed as `Nat`; ih typed as `motive(k)`; base and step cases checked
+- `And.intro`, `And.left`, `And.right`, `Or.inl`, `Or.inr`, `True.intro` — all fully checked
+- `Nat.succ_injective`, `Eq.mpr` / `rw`, `have`, `intro`, `assumption` — all fully checked
+
+**Phase 4 — classical logic rules:**
+- `absurd h1 h2` — emits `App(App(Const("absurd"), FVar(h1)), FVar(h2))`; both sub-proofs verified
+- `exfalso` — wraps proof body with `False.elim`; body verified against `False`
+- `by_contra hf` — emits `Classical.byContra(Lam(hf, body))`; builds `¬goal` via `cloneType`, verifies body proves `False`
+- `specialize h arg` — typed Let binding with explicit annotation; FVar-App type threading eliminates oracle fallback
+
+**Infrastructure added:** `typeArena_` for constructed types, `tryInferType` FVar-App chains, `cloneType` helper for `¬P` construction, `Classical.byContra` kernel rule.
+
+Arithmetic/decision-procedure tactics (`simp`, `ring`, `omega`, `linarith`, etc.) remain oracle-trusted (Hole) — they delegate to Z3.
+
+**Test suite:** 805/805 passing.
+
+### `@[total]` enforcement
+
+Theorems may not call non-total recursive functions. The type checker pre-scans for recursive functions without `@[total]` or `total function` and rejects such calls in theorem signatures and bodies.
+
+---
+
 ## v0.7.2 — 2026-12-23
 
 ### Bug fixes

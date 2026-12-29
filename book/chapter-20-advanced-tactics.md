@@ -22,7 +22,7 @@ theorem ring_comm(a: Int, b: Int) -> Eq(a + b, b + a) by {
 }
 ```
 
-> **Note:** The `case Zero` / `case Succ(k) ih =>` induction block syntax is not yet supported by the compiler. Use `ring`, `omega`, or `simp` to close goals that would otherwise need induction, or use sequential tactic steps after `induction n;`.
+> **Tip:** For goals provable by arithmetic, `ring`, `omega`, or `simp` often close the goal without needing an explicit induction block. Use `induction n { case Zero => ... case Succ(k) ih => ... }` when you need separate case-by-case reasoning.
 
 ### `cases`
 
@@ -80,17 +80,26 @@ theorem dist_example(a: Int, b: Int, c: Int) -> Eq(a * (b + c), a * b + a * c) b
 }
 ```
 
-> **Note:** The `calc` block syntax (`calc expr == rhs by { ... }`) is not yet supported. Use `ring` or `omega` for the equivalent goals.
+> **Tip:** For goals provable by algebraic identities, `ring` or `omega` often close the goal in one step. Use `calc expr == rhs by { ... }` when you need to show each step of a chain explicitly.
 
 ### `by_contra`
 
-Proves a goal `P` by **assuming ¬P** and deriving a contradiction.
-
-> **Note:** `by_contra` is not yet implemented — it causes the compiler to hang. For arithmetic contradictions, `omega` or `linarith` closes the goal directly:
+Proves a goal `P` by **assuming ¬P** and deriving a contradiction. Introduces a hypothesis `h : ¬P` (or a named hypothesis if you write `by_contra hname`) and changes the goal to `False`.
 
 ```first
-// Instead of by_contra, omega handles this directly
-theorem add_pos(a: Int, b: Int) -> Eq(a + b, b + a) by {
+type False = Falsum;
+
+theorem by_contra_example(h1: Eq(1, 1), h2: function(Eq(1, 1)) -> False) -> Eq(2, 3) by {
+    by_contra hf;
+    -- hf: ¬Eq(2, 3) is now in context; goal is False
+    absurd h1 h2;
+}
+```
+
+For pure arithmetic contradictions, `omega` or `linarith` can close the goal directly without needing `by_contra`:
+
+```first
+theorem add_comm(a: Int, b: Int) -> Eq(a + b, b + a) by {
     omega;
 }
 ```
@@ -312,9 +321,9 @@ theorem linarith_id(n: Int) -> Eq(n, n) by {
 | Rewrite using a hypothesis | `rw [h]` |
 | Named intermediate step | `have h : T = term;` |
 | Simp with named lemmas | `simp [lemma_name]` |
-| Proof by contradiction | `by_contra` *(not yet implemented)* |
-| Step-by-step chain | `calc` *(not yet implemented)* |
-| Induction with cases | `induction n { case ... }` *(not yet implemented)* |
+| Proof by contradiction | `by_contra` |
+| Step-by-step chain | `calc` |
+| Induction with cases | `induction n { case ... }` |
 
 ---
 
@@ -330,7 +339,7 @@ theorem linarith_id(n: Int) -> Eq(n, n) by {
 - `exact term` — close goal with a proof term
 - `refl` / `rfl` — reflexivity
 
-**Planned (not yet implemented):**
+**Available (see Chapter 18 and Chapter 20):**
 - `induction n { case Zero => ... case Succ(k) ih => ... }` — case-split induction
 - `cases x { case Variant => ... }` — explicit case analysis
 - `calc expr == rhs by { ... }` — equational chains
