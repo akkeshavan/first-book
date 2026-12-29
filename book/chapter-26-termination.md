@@ -25,7 +25,7 @@ theorem factorial_pos(n: Nat) -> Eq(factorial(n) >= 1, true) by {
 
 Marking `factorial` as `total function` lets the compiler verify it terminates before accepting any theorem that calls it.
 
-> **Compiler note:** Enforcement of totality inside `theorem` and `proof` blocks — a warning or error when a theorem calls a non-`total` function — is coming in an upcoming release. For now, mark every function you use in a proof as `total function` manually: it documents the intent and the check will be enforced automatically once the feature lands.
+> **Enforced:** As of the current release, the compiler rejects any theorem that calls a recursive function lacking `total function` or `@[total]`. This is a soundness requirement: a looping function in a proof context would let you derive `False`. Calling a non-total function from a theorem signature or body is a **compile-time error**.
 
 ---
 
@@ -180,7 +180,23 @@ theorem factorial_step(n: Nat, h: Eq(n > 0, true)) ->
 }
 ```
 
-If you call a non-`total` function from a theorem today, the compiler accepts it with a warning. **In an upcoming release this will become an error** — the type checker will require that every function referenced inside a `theorem` or `proof` is marked `total`. Annotating your functions now means the upgrade will require no changes.
+The compiler enforces this rule: calling a recursive function that lacks `total function` or `@[total]` from a theorem is a **compile-time error**. The check covers both the theorem's signature (its return type and parameter types) and its body.
+
+```first
+// Error: theorem calls non-total recursive function 'diverge'
+function diverge(n: Int) -> Int {
+    return diverge(n);  // infinite loop, no decreasing annotation
+}
+
+theorem bad(n: Int) -> Eq(diverge(n), diverge(n)) by {
+    refl;  // compile error before this even runs
+}
+```
+
+```
+error: theorem 'bad' calls non-total recursive function 'diverge':
+       add '@[total]' or 'total function' to attest termination
+```
 
 ---
 
@@ -214,6 +230,6 @@ First's `decreasing` is equivalent to Lean 4's `termination_by` for numeric meas
 - `decreasing(expr)` — the measure: an `Int`/`Nat` expression that strictly shrinks at every recursive call
 - Use `arrayLength(v)` for Vec/Array structural recursion
 - Mutual termination via `mutual` is not yet supported — use a combined function with a tag
-- **Mark every function used in a theorem as `total`** — enforcement in theorem/proof blocks is coming in an upcoming release; annotating now costs nothing and future-proofs your code
+- **Any function called from a theorem must be `total`** — the compiler enforces this; a theorem referencing a non-total recursive function is a compile-time error
 
 Chapter 27 covers **metaprogramming** with the `macro` system and `quote`/splice.
