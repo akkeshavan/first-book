@@ -439,68 +439,66 @@ footer a:hover { color: var(--ink); }
 
 <section class="monadic-section">
   <div class="monadic-inner">
-    <div class="section-label">v0.7.5 — What's New</div>
-    <h2>Algebraic effect rows</h2>
-    <p style="color:var(--ink-2);max-width:60ch;line-height:1.65">Declare exactly which effects an interaction is allowed to perform. The compiler enforces the annotation at compile time — any call to an operation outside the declared row is a type error. Add <code class="monadic-note" style="background:var(--bg-alt)">--force-effects</code> to require rows everywhere. <a href="https://youtu.be/FlxeVpR_OMA" target="_blank" rel="noopener" style="color:var(--accent);font-weight:600;white-space:nowrap">▶ Watch: Algebra of Effects</a></p>
+    <div class="section-label">v0.7.6 — What's New</div>
+    <h2>LCF-style proof kernel</h2>
+    <p style="color:var(--ink-2);max-width:60ch;line-height:1.65">Tactics now emit CIC <code class="monadic-note" style="background:var(--bg-alt)">ProofTerm</code> IR that the kernel independently re-checks — 20+ verified rules covering structural, classical, and induction tactics. Arithmetic tactics (<code class="monadic-note" style="background:var(--bg-alt)">omega</code>, <code class="monadic-note" style="background:var(--bg-alt)">ring</code>, etc.) remain Z3-trusted. Theorems may no longer call non-total recursive functions.</p>
     <div class="monadic-split">
       <div class="monadic-pane">
-        <span class="pane-label before">Declare effects</span>
+        <span class="pane-label before">Kernel-verified tactics</span>
         <div class="code-window">
           <div class="code-titlebar">
             <span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span>
-            <span class="code-filename">effects.first</span>
+            <span class="code-filename">classical.first</span>
           </div>
-          <pre class="code-body"><span class="cm">// Named capability sets</span>
-<span class="kw">effect</span> <span class="ty">IO</span> {
-  readLine() -> <span class="ty">String</span>;
-  println(s: <span class="ty">String</span>) -> <span class="ty">Unit</span>;
+          <pre class="code-body"><span class="kw">type</span> <span class="ty">False</span> = Falsum;
+
+<span class="cm">// by_contra: kernel builds ¬goal, checks body</span>
+<span class="kw">theorem</span> <span class="nm">by_contra_ex</span>(
+  h1: <span class="ty">Eq</span>(1, 1),
+  h2: <span class="kw">function</span>(<span class="ty">Eq</span>(1, 1)) -> <span class="ty">False</span>
+) -> <span class="ty">Eq</span>(2, 3) <span class="kw">by</span> {
+  by_contra hf;
+  absurd h1 h2; <span class="cm">// kernel: App(App(absurd,h1),h2)</span>
 }
 
-<span class="kw">effect</span> <span class="ty">DB</span> {
-  query(sql: <span class="ty">String</span>) -> <span class="ty">String</span>;
-}
-
-<span class="cm">// Restricted to IO only — DB calls are errors</span>
-<span class="kw">interaction</span>&lt;<span class="ty">IO</span>&gt; <span class="nm">greet</span>() -> <span class="ty">Unit</span> {
-  println(<span class="str">"Hello!"</span>);
-}
-
-<span class="cm">// Needs both capabilities</span>
-<span class="kw">interaction</span>&lt;<span class="ty">IO</span>, <span class="ty">DB</span>&gt; <span class="nm">doWork</span>() -> <span class="ty">Unit</span> {
-  <span class="kw">let</span> line = readLine();
-  println(query(line));
+<span class="cm">// specialize: typed Let — no oracle fallback</span>
+<span class="kw">theorem</span> <span class="nm">specialize_ex</span>(
+  h: <span class="kw">function</span>(<span class="ty">Eq</span>(1,1)) -> <span class="ty">Eq</span>(1,1),
+  p: <span class="ty">Eq</span>(1, 1)
+) -> <span class="ty">Eq</span>(1, 1) <span class="kw">by</span> {
+  specialize h p;
+  assumption;
 }</pre>
         </div>
       </div>
       <div class="monadic-pane">
-        <span class="pane-label after">Compile-time enforcement</span>
+        <span class="pane-label after">@[total] enforcement</span>
         <div class="code-window">
           <div class="code-titlebar">
             <span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span>
-            <span class="code-filename">strict.first</span>
+            <span class="code-filename">total.first</span>
           </div>
-          <pre class="code-body"><span class="cm">// Effect leak → compile error</span>
-<span class="kw">interaction</span>&lt;<span class="ty">IO</span>&gt; <span class="nm">leaky</span>() -> <span class="ty">Unit</span> {
-  query(<span class="str">"SELECT 1"</span>); <span class="cm">// ✗ DB not in row</span>
-}
-<span class="cm">// error: 'query' belongs to DB, not IO</span>
-
-<span class="cm">// --force-effects: rows required everywhere</span>
-<span class="cm">// var in pure functions: always an error</span>
-<span class="kw">function</span> <span class="nm">add</span>(a: <span class="ty">Int</span>, b: <span class="ty">Int</span>) -> <span class="ty">Int</span> {
-  <span class="kw">var</span> x = a + b; <span class="cm">// ✗ use let (--allow-var to opt out)</span>
-  <span class="kw">return</span> x;
+          <pre class="code-body"><span class="cm">// Theorems may not call non-total functions.</span>
+<span class="cm">// @[total] attests structural termination.</span>
+<span class="kw">@[total]</span>
+<span class="kw">function</span> <span class="nm">listLength</span>&lt;<span class="ty">T</span>&gt;(xs: <span class="ty">List</span>&lt;<span class="ty">T</span>&gt;) -> <span class="ty">Int</span> {
+  <span class="kw">return</span> <span class="kw">match</span> xs {
+    Nil        => 0,
+    Cons(_, t) => 1 + listLength(t)
+  };
 }
 
-<span class="cm">// Prove effects are handler-independent</span>
-<span class="kw">theorem</span> <span class="nm">simulate_pure</span>(
-  x: <span class="ty">Int</span>, h: <span class="ty">Handler</span>&lt;<span class="ty">IO</span>&gt;
-) -> <span class="ty">Eq</span>(simulate(pureInteraction(x), h), x) <span class="kw">by</span> {
-  simp;
-}</pre>
+<span class="cm">// ✓ compiles — listLength is total</span>
+<span class="kw">theorem</span> <span class="nm">nil_length</span>&lt;<span class="ty">T</span>&gt;() ->
+    <span class="ty">Eq</span>(listLength&lt;<span class="ty">T</span>&gt;(Nil()), 0) <span class="kw">by</span> {
+  decide;
+}
+
+<span class="cm">// ✗ without @[total]:</span>
+<span class="cm">// theorem calls non-total recursive fn</span></pre>
         </div>
-        <p class="monadic-note">Existing code without row annotations is unchanged — effect rows are opt-in. Use <code>--force-effects</code> to enforce them project-wide.</p>
-        <p class="monadic-note" style="margin-top:0.75rem">v0.7.5 also improves refinement type errors — violations now show the failing value and predicate in plain text (e.g. <code>0 does not satisfy (n &gt;= 1)</code>) instead of raw Z3 output.</p>
+        <p class="monadic-note">20+ kernel rules now fully verified: <code>Eq.symm</code>, <code>Eq.trans</code>, <code>Or.elim</code>, <code>Nat.rec</code>, <code>And.intro/left/right</code>, <code>absurd</code>, <code>exfalso</code>, <code>by_contra</code>, <code>specialize</code>, and more. Arithmetic tactics delegate to Z3 as before.</p>
+        <p class="monadic-note" style="margin-top:0.75rem">Effect rows (<code>interaction&lt;IO&gt;</code>, <code>withHandler</code>, <code>--force-effects</code>) landed in v0.7.5 and are still available — see <a href="book.html#chapter-28-effect-rows" style="color:var(--accent)">Chapter 28</a>.</p>
       </div>
     </div>
   </div>
@@ -537,7 +535,7 @@ footer a:hover { color: var(--ink); }
     <div class="tab-panel" id="panel-verify">
       <div class="install-block">
         <pre><span class="cmd">firstc --version</span>
-<span class="comment"># firstc version 0.7.5</span>
+<span class="comment"># firstc version 0.7.6</span>
 <span class="cmd">fir --help</span></pre>
       </div>
       <div class="install-block">
@@ -730,7 +728,7 @@ footer a:hover { color: var(--ink); }
   <div class="section-label">Ecosystem</div>
   <h2>First doesn't stand alone</h2>
   <div class="eco-grid">
-    <div class="eco-card"><h3>🔧 first (compiler)</h3><p>The compiler, standard library, language spec, test suite, and <span class="mono-inline">fir</span> package manager. Targets macOS and Linux on x86_64 and arm64. Current release: v0.7.5.</p><a class="eco-link" href="https://github.com/akkeshavan/first" target="_blank" rel="noopener">github.com/akkeshavan/first ↗</a></div>
+    <div class="eco-card"><h3>🔧 first (compiler)</h3><p>The compiler, standard library, language spec, test suite, and <span class="mono-inline">fir</span> package manager. Targets macOS and Linux on x86_64 and arm64. Current release: v0.7.6.</p><a class="eco-link" href="https://github.com/akkeshavan/first" target="_blank" rel="noopener">github.com/akkeshavan/first ↗</a></div>
     <div class="eco-card"><h3>📦 first-packages</h3><p>15 official packages — random numbers, base64, hashing, logging, CLI parsing, collections, parser combinators, regex, process, UUID, property testing, serialization (serde), SQLite, and algebraic laws. All ship <span class="mono-inline">darwin-arm64</span> and <span class="mono-inline">linux-x86_64</span> <span class="mono-inline">.fpkg</span> artifacts.</p><a class="eco-link" href="https://github.com/akkeshavan/first-packages" target="_blank" rel="noopener">github.com/akkeshavan/first-packages ↗</a></div>
     <div class="eco-card"><h3>⚖ first-laws</h3><p>Algebraic laws for First's standard type classes — formally stated monad, functor, applicative, and traversable laws for <code>Option&lt;T&gt;</code>, <code>Result&lt;T, E&gt;</code>, and <code>Array&lt;T&gt;</code>. Machine-checkable with the type checker.</p><a class="eco-link" href="https://github.com/akkeshavan/first-packages/tree/main/first-laws" target="_blank" rel="noopener">github.com/akkeshavan/first-packages/first-laws ↗</a></div>
     <div class="eco-card"><h3>📐 first-examples</h3><p>Runnable <span class="mono-inline">fir</span> projects for every chapter of this book, plus standalone applications: a blog-post verifier, theorem-proving applications, and type-level guarantee demos.</p><a class="eco-link" href="https://github.com/akkeshavan/first-examples" target="_blank" rel="noopener">github.com/akkeshavan/first-examples ↗</a></div>
