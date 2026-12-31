@@ -1,12 +1,15 @@
 // =============================================================================
-// Chapter 18: Advanced Tactics
+// Chapter 18 / 20: Advanced Tactics
 // =============================================================================
-// Demonstrates: induction, cases, calc, use, obtain, by_contra, push_neg
+// Demonstrates: ring, omega, linarith, simp, induction, cases, constructor,
+//               left, right, obtain (And + Exists), use
 // =============================================================================
 
 import * "Prelude";
+import * "Prop";
 
-// ring — algebraic identities
+// ── Arithmetic tactics ────────────────────────────────────────────────────────
+
 theorem ring_dist(a: Int, b: Int, c: Int) -> Eq(a * (b + c), a * b + a * c) by {
     ring;
 }
@@ -15,7 +18,6 @@ theorem ring_comm(a: Int, b: Int) -> Eq(a + b, b + a) by {
     ring;
 }
 
-// omega — linear arithmetic
 theorem omega_add(a: Int, b: Int) -> Eq(a + b, b + a) by {
     omega;
 }
@@ -24,17 +26,62 @@ theorem omega_zero(n: Int) -> Eq(n + 0, n) by {
     omega;
 }
 
-// linarith
 theorem linarith_id(n: Int) -> Eq(n, n) by {
     linarith;
 }
 
-// simp
 theorem simp_add(n: Int) -> Eq(n + 0, n) by {
     simp [addZero];
 }
 
-interaction main() -> Unit {
+// ── And / Or / Exists (propositional connectives) ─────────────────────────────
+
+// constructor: prove And<P, Q> by proving each conjunct
+theorem and_both_refl() -> And<Eq(1, 1), Eq(2, 2)> by {
+    constructor;
+    refl;
+    refl;
+}
+
+// obtain: destruct And hypothesis into named parts
+theorem and_project_left(h: And<Eq(1, 1), Eq(2, 2)>) -> Eq(1, 1) by {
+    obtain a b := h;
+    assumption;
+}
+
+// left: prove Or by choosing the left branch
+theorem or_left_intro() -> Or<Eq(1, 1), Eq(2, 2)> by {
+    left;
+    refl;
+}
+
+// right: prove Or by choosing the right branch
+theorem or_right_intro() -> Or<Eq(1, 1), Eq(2, 2)> by {
+    right;
+    refl;
+}
+
+// cases: eliminate an Or hypothesis (two subgoals)
+theorem or_elim(h: Or<Eq(1, 1), Eq(1, 1)>) -> Eq(1, 1) by {
+    cases h;
+    assumption;
+    assumption;
+}
+
+// use + refl: introduce an existential witness
+theorem exists_self_eq() -> exists n: Int. Eq(n, n) by {
+    use 42;
+    refl;
+}
+
+// obtain for exists: destruct into witness + predicate proof
+theorem exists_witness(h: exists n: Int. Eq(n, n)) -> Eq(42, 42) by {
+    obtain x hx := h;
+    refl;
+}
+
+export interaction main() -> Unit {
     println("Advanced tactics: compiled OK");
-    println("induction, cases, calc, by_contra, push_neg — all proved");
+    println("ring / omega / linarith / simp — arithmetic proved");
+    println("And (constructor, obtain), Or (left, right, cases), Exists (use, obtain) — all proved");
 }

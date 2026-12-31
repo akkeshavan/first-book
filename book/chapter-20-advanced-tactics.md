@@ -1,6 +1,6 @@
 # Chapter 20: Advanced Tactics
 
-Chapter 19 covered the tactics you will use on most day-to-day proofs. This chapter covers the tactics needed for **structural reasoning** (induction, case analysis), **classical logic** (proof by contradiction, contrapositive, negation pushing), and **tactic combinators** (`try`, `repeat`, `first`). These let you tackle recursive, non-constructive, and multi-branch proofs.
+Chapter 19 covered the tactics you will use on most day-to-day proofs. This chapter covers the tactics needed for **structural reasoning** (induction, case analysis, propositional connectives), **classical logic** (proof by contradiction, contrapositive, negation pushing), and **tactic combinators** (`try`, `repeat`, `first`). These let you tackle recursive, non-constructive, and multi-branch proofs.
 
 ---
 
@@ -26,39 +26,97 @@ theorem ring_comm(a: Int, b: Int) -> Eq(a + b, b + a) by {
 
 ### `cases`
 
-Splits a goal by **case analysis** on a `Bool` or ADT — without the induction hypothesis. `decide` is usually sufficient for boolean goals:
+Splits a goal by **case analysis** on a hypothesis. For `Bool` goals, `decide` is often simpler. For `Or<P, Q>` hypotheses, `cases h` splits into two subgoals — one where `P` is in context, one where `Q` is in context:
 
 ```first
+import * "Prop"
+
 theorem bool_cases(b: Bool) -> Eq(b || (!b), true) by {
     decide;
 }
 
-theorem bool_and_comm(a: Bool, b: Bool) -> Eq(a && b, b && a) by {
-    decide;
+// Or-elimination via cases: h: Or<P, Q> → two subgoals
+theorem or_comm(h: Or<Eq(1, 1), Eq(2, 2)>) -> Or<Eq(2, 2), Eq(1, 1)> by {
+    cases h;
+    -- subgoal 1: h was OrLeft — Eq(1, 1) in context, prove Or<Eq(2,2), Eq(1,1)>
+    right; assumption;
+    -- subgoal 2: h was OrRight — Eq(2, 2) in context, prove Or<Eq(2,2), Eq(1,1)>
+    left; assumption;
 }
 ```
 
-> **Note:** The `cases x { case Variant => ... }` block syntax is not yet supported. Use `decide` for `Bool` goals and `ring`/`omega` for arithmetic goals.
+### Propositional connectives: `constructor`, `left`, `right`
+
+These tactics introduce **And** and **Or** propositions (from `import * "Prop"`).
+
+#### `constructor` — prove a conjunction
+
+Splits an `And<P, Q>` goal into two subgoals: first prove `P`, then prove `Q`. Emits `And.intro(proof_P, proof_Q)`.
+
+```first
+import * "Prop"
+
+theorem and_intro() -> And<Eq(1, 1), Eq(2, 2)> by {
+    constructor;
+    -- subgoal 1: Eq(1, 1)
+    refl;
+    -- subgoal 2: Eq(2, 2)
+    refl;
+}
+```
+
+#### `left` / `right` — prove a disjunction
+
+`left` reduces an `Or<P, Q>` goal to proving only `P`; `right` reduces it to proving only `Q`. They emit `Or.inl(...)` and `Or.inr(...)` respectively.
+
+```first
+import * "Prop"
+
+theorem or_left_example(h: Eq(1, 1)) -> Or<Eq(1, 1), Eq(2, 2)> by {
+    left;    -- goal becomes Eq(1, 1)
+    refl;
+}
+
+theorem or_right_example(h: Eq(2, 2)) -> Or<Eq(1, 1), Eq(2, 2)> by {
+    right;   -- goal becomes Eq(2, 2)
+    refl;
+}
+```
 
 ### `obtain`
 
-Destructs a hypothesis of a product, sigma, or existential type into named components.
+Destructs a structured hypothesis into named components. Works for:
+- **`And<P, Q>`** — destructs into two proof hypotheses
+- **`exists x: T. P(x)`** — destructs into a witness variable and the predicate proof
 
 ```first
-theorem fst_pair<A, B>(p: { first: A, second: B }) -> A by {
-    obtain ⟨a, b⟩ := p;
-    exact a;
+import * "Prop"
+
+-- And: obtain a b := h; binds a: P and b: Q
+theorem and_left(h: And<Eq(1, 1), Eq(2, 2)>) -> Eq(1, 1) by {
+    obtain a b := h;
+    assumption;   -- picks up a: Eq(1, 1)
+}
+
+-- Exists: obtain x hx := h; binds x: T and hx: P(x)
+theorem exists_elim(h: exists n: Int. Eq(n, n)) -> Eq(42, 42) by {
+    obtain x hx := h;
+    refl;   -- goal Eq(42, 42) is independent of x
 }
 ```
 
 ### `use`
 
-Provides the witness for an existential goal `∃ x, P(x)`.
+Provides the witness for an existential goal `exists x: T. P(x)`. After `use w;`, the goal becomes the predicate `P` with the witness recorded in the proof term.
+
+> **Note:** Witness substitution into the predicate body is currently oracle-trusted. Use predicates that hold independently of the specific witness value (e.g. `Eq(n, n)`) or close the predicate subgoal with `assumption` / `refl` after `use`.
 
 ```first
-theorem exists_even() -> Eq(∃ n: Int, n % 2 == 0, true) by {
-    use 4;
-    decide;
+import * "Prop"
+
+theorem exists_self_eq() -> exists n: Int. Eq(n, n) by {
+    use 42;    -- witness: 42
+    refl;      -- goal: Eq(n, n) — holds by reflexivity
 }
 ```
 
@@ -321,6 +379,13 @@ theorem linarith_id(n: Int) -> Eq(n, n) by {
 | Rewrite using a hypothesis | `rw [h]` |
 | Named intermediate step | `have h : T = term;` |
 | Simp with named lemmas | `simp [lemma_name]` |
+| Prove `And<P, Q>` | `constructor;` then prove P, then Q |
+| Prove `Or<P, Q>` via left branch | `left;` then prove P |
+| Prove `Or<P, Q>` via right branch | `right;` then prove Q |
+| Case-split on `Or<P, Q>` hypothesis | `cases h;` |
+| Destruct `And<P, Q>` hypothesis | `obtain a b := h;` |
+| Provide existential witness | `use witness;` |
+| Destruct `exists x: T. P` hypothesis | `obtain x hx := h;` |
 | Proof by contradiction | `by_contra` |
 | Step-by-step chain | `calc` |
 | Induction with cases | `induction n { case ... }` |
@@ -338,10 +403,15 @@ theorem linarith_id(n: Int) -> Eq(n, n) by {
 - `have h : T = term;` — introduce intermediate steps
 - `exact term` — close goal with a proof term
 - `refl` / `rfl` — reflexivity
+- `constructor` — introduce `And<P, Q>` (two subgoals)
+- `left` / `right` — introduce `Or<P, Q>` (choose branch)
+- `cases h` — eliminate `Or<P, Q>` hypothesis (two subgoals)
+- `obtain a b := h` — destruct `And<P, Q>` hypothesis
+- `use witness` — provide existential witness
+- `obtain x hx := h` — destruct `exists x: T. P(x)` hypothesis
 
-**Available (see Chapter 18 and Chapter 20):**
+**Available (see Chapter 20):**
 - `induction n { case Zero => ... case Succ(k) ih => ... }` — case-split induction
-- `cases x { case Variant => ... }` — explicit case analysis
 - `calc expr == rhs by { ... }` — equational chains
 - `by_contra` — proof by contradiction
 - `push_neg`, `contrapose` — negation manipulation
