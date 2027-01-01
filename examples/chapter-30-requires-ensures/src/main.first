@@ -1,33 +1,57 @@
-// =============================================================================
-// Chapter 30: Specifying Functions with @[requires] / @[ensures]
-// =============================================================================
-// Demonstrates: precondition and postcondition annotations on pure functions,
-//               the generated __spec theorem, and how to discharge obligations.
-// =============================================================================
+// Chapter 30: @[requires] / @[ensures] on pure functions
+//
+// Each @[requires]/@[ensures] annotation generates a proof obligation
+// (funcName__spec theorem).  Providing your own theorem with the same name
+// discharges the obligation — no sorry body is emitted and the binary links.
+//
+// Compile:  firstc src/main.first -o main
+// Run:      ./main
 
 import * "Prelude";
 import * "Prop";
 
-// ── Basic precondition + postcondition ────────────────────────────────────────
+// ── double: positive in → larger out ─────────────────────────────────────────
 
-// double(n) doubles a positive integer and returns a result larger than the input.
-// @[requires] states what callers must guarantee.
-// @[ensures]  states what this function guarantees to callers.
-// `result` in @[ensures] refers to the return value.
 @[requires(n > 0)]
+@[ensures(result > 0)]
 @[ensures(result > n)]
 function double(n: Int) -> Int {
     return n * 2;
 }
 
-// The compiler auto-generates:
-//   theorem double__spec(n: Int)(h_req_0: Eq(n > 0, true)) -> Eq(double(n) > n, true) by { sorry; }
-// This compiles with a warning: "Unverified spec for 'double'".
-// To discharge the obligation, write the theorem yourself (see below).
+// Discharge two @[ensures] via constructor + omega (no And import needed
+// here: the return type is And<...> and the constructor tactic splits it).
+theorem double__spec(n: Int, h_req_0: Eq(n > 0, true))
+    -> And<Eq(double(n) > 0, true), Eq(double(n) > n, true)>
+by {
+    constructor;
+    omega;   // subgoal 1: 2*n > 0 given n > 0
+    omega;   // subgoal 2: 2*n > n given n > 0
+}
 
-// ── Multiple preconditions ─────────────────────────────────────────────────────
+// ── succ: exact equality postcondition ───────────────────────────────────────
 
-// Both n > 0 AND m > 0 must hold — each @[requires] adds one parameter to __spec.
+@[ensures(result == n + 1)]
+function succ(n: Int) -> Int {
+    return n + 1;
+}
+
+// ring proves polynomial equalities — here n+1 = n+1 after unfolding succ.
+theorem succ__spec(n: Int) -> Eq(succ(n), n + 1)
+by { ring; }
+
+// ── square: ring on a multiplication ─────────────────────────────────────────
+
+@[ensures(result == n * n)]
+function square(n: Int) -> Int {
+    return n * n;
+}
+
+theorem square__spec(n: Int) -> Eq(square(n), n * n)
+by { ring; }
+
+// ── add_pos: two requires — both needed to prove result > 0 ──────────────────
+
 @[requires(n > 0)]
 @[requires(m > 0)]
 @[ensures(result > 0)]
@@ -35,39 +59,31 @@ function add_pos(n: Int, m: Int) -> Int {
     return n + m;
 }
 
-// ── Multiple postconditions ────────────────────────────────────────────────────
+// Parameters in the generated __spec match the @[requires] order.
+// h_req_0 comes from @[requires(n > 0)], h_req_1 from @[requires(m > 0)].
+theorem add_pos__spec(n: Int, m: Int,
+                      h_req_0: Eq(n > 0, true),
+                      h_req_1: Eq(m > 0, true))
+    -> Eq(add_pos(n, m) > 0, true)
+by { omega; }
 
-// Multiple @[ensures] are AND-combined in the generated return type.
-@[requires(n > 0)]
-@[ensures(result > 0)]
-@[ensures(result > n)]
-function triple(n: Int) -> Int {
-    return n * 3;
-}
+// ── abs_val: case analysis — omega handles the if-else ────────────────────────
 
-// ── Equality postcondition ─────────────────────────────────────────────────────
-
-@[ensures(result > 0)]
+@[ensures(result >= 0)]
 function abs_val(n: Int) -> Int {
     return if (n < 0) { 0 - n } else { n };
 }
 
-// ── Manually discharging an obligation ────────────────────────────────────────
-//
-// The auto-generated theorem uses `sorry`. To actually VERIFY the spec:
-// 1. The compiler emits the obligation as: theorem foo__spec(params)(h_req_i) -> RetTy
-// 2. Write that theorem yourself with a real proof body.
-// 3. The compiler uses YOUR theorem, not the generated one (same name takes precedence).
-//
-// Example (using omega to discharge n > 0 → n * 2 > n):
-//
-//   theorem double__spec(n: Int)(h: Eq(n > 0, true)) -> Eq(double(n) > n, true) by {
-//       omega;
-//   }
+theorem abs_val__spec(n: Int) -> Eq(abs_val(n) >= 0, true)
+by { omega; }
+
+// ── Runtime ──────────────────────────────────────────────────────────────────
 
 export interaction main() -> Unit {
-    println("double(3)   = " + intToString(double(3)));
-    println("add_pos(2,3)= " + intToString(add_pos(2, 3)));
-    println("triple(4)   = " + intToString(triple(4)));
-    println("abs_val(-5) = " + intToString(abs_val(0 - 5)));
+    println("double(5)     = " + intToString(double(5)));
+    println("succ(10)      = " + intToString(succ(10)));
+    println("square(7)     = " + intToString(square(7)));
+    println("add_pos(3, 4) = " + intToString(add_pos(3, 4)));
+    println("abs_val(-8)   = " + intToString(abs_val(0 - 8)));
+    println("All specs fully discharged.");
 }

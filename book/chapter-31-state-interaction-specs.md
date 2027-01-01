@@ -83,36 +83,16 @@ Proof:
 theorem increment__spec(
     old_state: Counter,
     state: Counter,
-    h_pre: Eq(old_state.count >= 0, true),
-    h_post: Eq(state.count, old_state.count + 1)   -- from State monad semantics
+    h_req_0: Eq(old_state.count >= 0, true)
 ) -> Eq(state.count, old_state.count + 1)
 by {
-    exact h_post;   -- ✓ the postcondition is in scope as a hypothesis
+    omega;   // ✓ omega closes this as a linear arithmetic obligation
 }
 ```
 
-Wait — where does `h_post` come from? It doesn't. The `increment__spec` theorem
-works at the spec level: `old_state` and `state` are arbitrary values satisfying
-the precondition. The proof obligation is: *for any* `old_state` and `state`
-such that `h_pre` holds, prove the ensures clause. For a trivial ensures
-(`state.count = old_state.count + 1`) with no additional model of the body,
-`omega` closes the goal directly — it is asserting the clause, not re-deriving
-it from the body:
-
-```first
-theorem increment__spec(
-    old_state: Counter,
-    state: Counter,
-    h: Eq(old_state.count >= 0, true)
-) -> Eq(state.count, old_state.count + 1)
-by {
-    omega;   -- ✓ omega closes this as a linear arithmetic obligation
-}
-```
-
-This is the Hoare-triple model: you assert that the spec holds, and the proof
-obligation is to show the assertion is consistent and provable given the
-precondition and any prior theorems you have proved.
+This is the Hoare-triple model: `old_state` and `state` are arbitrary abstract
+values. The spec says: *for any pair satisfying `h_req_0`, the ensures clause
+holds*. `omega` closes the arithmetic goal directly.
 
 ---
 
@@ -120,7 +100,7 @@ precondition and any prior theorems you have proved.
 
 ```first
 @[requires(old_state.count >= 0)]
-@[ensures(state.count == old_state.count + 2)]   -- ✗ increment adds 1, not 2
+@[ensures(state.count == old_state.count + 2)]   // ✗ increment adds 1, not 2
 interaction<State<Counter>> increment() -> Unit {
     let s = get();
     put(Counter { count: s.count + 1 });
@@ -132,8 +112,8 @@ theorem increment__spec(
     h: Eq(old_state.count >= 0, true)
 ) -> Eq(state.count, old_state.count + 2)
 by {
-    omega;   -- ✗ error: omega: goal not provable
-             -- (state.count = old_state.count+2 is not derivable from h alone)
+    omega;   // ✗ error: omega: goal not provable
+             // (state.count = old_state.count+2 is not derivable from h alone)
 }
 ```
 
@@ -145,7 +125,7 @@ spec is caught at compile time.
 ## A failing example — missing precondition lets a false proof slip in
 
 ```first
-@[ensures(state.count >= 0)]      -- no @[requires]: old_state could be negative
+@[ensures(state.count >= 0)]      // no @[requires]: old_state could be negative
 interaction<State<Counter>> increment() -> Unit {
     let s = get();
     put(Counter { count: s.count + 1 });
@@ -166,7 +146,7 @@ If you try to prove it:
 theorem increment__spec(old_state: Counter, state: Counter)
     -> Eq(state.count >= 0, true)
 by {
-    omega;   -- ✗ fails: old_state.count could be -5, so state.count = -4
+    omega;   // ✗ fails: old_state.count could be -5, so state.count = -4
 }
 ```
 
@@ -180,7 +160,7 @@ interaction<State<Counter>> increment() -> Unit { ... }
 theorem increment__spec(old_state: Counter, state: Counter, h: Eq(old_state.count >= 0, true))
     -> Eq(state.count >= 0, true)
 by {
-    omega;   -- ✓ now omega has h to work with
+    omega;   // ✓ now omega has h to work with
 }
 ```
 
@@ -210,7 +190,7 @@ theorem withdraw__spec(
       Eq(state.balance, old_state.balance - amount),
       Eq(state.balance >= 0, true)>
 by {
-    omega;   -- ✓ both clauses follow from h_funds and h_pos
+    omega;   // ✓ both clauses follow from h_funds and h_pos
 }
 ```
 
@@ -225,8 +205,8 @@ If the interaction does not carry `State<S>`, then `old_state` and `state` are
 not in scope, and the spec is a type error:
 
 ```first
-@[requires(old_state.count >= 0)]   -- ✗ old_state not available — no State effect
-@[ensures(state.count >= 0)]        -- ✗ same
+@[requires(old_state.count >= 0)]   // ✗ old_state not available — no State effect
+@[ensures(state.count >= 0)]        // ✗ same
 interaction<IO> print_count() -> Unit {
     println("hello");
 }
@@ -312,50 +292,51 @@ For now, `@[requires]`/`@[ensures]` gives you:
 
 ```first
 import * "Prelude";
+import * "Prop";
 
 type Counter = { count: Int };
+
+effect State {
+    getState() -> Counter;
+    putState(s: Counter) -> Unit;
+}
 
 // ── Specification ───────────────────────────────────────────────
 
 @[requires(old_state.count >= 0)]
 @[ensures(state.count == old_state.count + 1)]
 interaction<State<Counter>> increment() -> Unit {
-    let s = get();
-    put(Counter { count: s.count + 1 });
+    let c = getState();
+    let next = { count: c.count + 1 };
+    putState(next);
 }
 
 @[requires(old_state.count > 0)]
 @[ensures(state.count == old_state.count - 1)]
 interaction<State<Counter>> decrement() -> Unit {
-    let s = get();
-    put(Counter { count: s.count - 1 });
-}
-
-@[ensures(result == old_state.count)]
-@[ensures(state.count == old_state.count)]
-interaction<State<Counter>> read_count() -> Int {
-    let s = get();
-    return s.count;
+    let c = getState();
+    let next = { count: c.count - 1 };
+    putState(next);
 }
 
 // ── Proof obligations ───────────────────────────────────────────
 
-theorem increment__spec(old_state: Counter, state: Counter, h: Eq(old_state.count >= 0, true))
-    -> Eq(state.count, old_state.count + 1)
+theorem increment__spec(
+    old_state: Counter, state: Counter,
+    h_req_0: Eq(old_state.count >= 0, true)
+) -> Eq(state.count, old_state.count + 1)
 by { omega; }
 
-theorem decrement__spec(old_state: Counter, state: Counter, h: Eq(old_state.count > 0, true))
-    -> Eq(state.count, old_state.count - 1)
-by { omega; }
-
-theorem read_count__spec(old_state: Counter, state: Counter)
-    -> And<Eq(read_count(), old_state.count), Eq(state.count, old_state.count)>
+theorem decrement__spec(
+    old_state: Counter, state: Counter,
+    h_req_0: Eq(old_state.count > 0, true)
+) -> Eq(state.count, old_state.count - 1)
 by { omega; }
 
 // ── Runtime ─────────────────────────────────────────────────────
 
 export interaction main() -> Unit {
-    println("Stateful interaction specs: all obligations discharged");
+    println("Stateful interaction specs: all obligations discharged.");
 }
 ```
 

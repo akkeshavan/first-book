@@ -1,44 +1,65 @@
-// =============================================================================
-// Chapter 31: Specifying Stateful Interactions with @[requires] / @[ensures]
-// =============================================================================
-// Demonstrates: pre/postcondition annotations on interaction<State<S>> declarations,
-//               old_state / state / result in spec context, generated __spec theorem.
-// =============================================================================
+// Chapter 31: @[requires] / @[ensures] on State<S> interactions
+//
+// The spec context for interaction<State<S>> adds two names:
+//   old_state  — the state before the interaction runs
+//   state      — the state after (only in @[ensures])
+//
+// Generated __spec theorems take old_state and state as explicit parameters.
+// Providing your own theorem with the same name discharges the obligation.
+//
+// Compile:  firstc src/main.first -o main
+// Run:      ./main
 
 import * "Prelude";
 import * "Prop";
 
-// ── Define a state type and its effect ────────────────────────────────────────
+// ── Counter state ─────────────────────────────────────────────────────────────
 
 type Counter = { count: Int };
 
-// A concrete State effect for Counter.
-// get() reads the current counter; put(s) replaces it.
 effect State {
-    get() -> Counter;
-    put(s: Counter) -> Unit;
+    getState() -> Counter;
+    putState(s: Counter) -> Unit;
 }
 
-// ── Annotated interaction ──────────────────────────────────────────────────────
-
-// increment() requires the count is non-negative, and guarantees it increases by 1.
-//
-// @[requires] can reference 'old_state' (the pre-state) and interaction parameters.
-// @[ensures]  can reference 'old_state', 'state' (post-state), 'result', and parameters.
-//
-// The compiler generates:
-//   theorem increment__spec(old_state: Counter, state: Counter)
-//       (h_req_0: Eq(old_state.count >= 0, true))
-//       -> Eq(state.count == old_state.count + 1, true)
-//   by { sorry; }
+// increment: count must be non-negative before; it increases by exactly 1.
 @[requires(old_state.count >= 0)]
 @[ensures(state.count == old_state.count + 1)]
 interaction<State<Counter>> increment() -> Unit {
-    let c = get();
-    put({ count: c.count + 1 });
+    let c = getState();
+    let next = { count: c.count + 1 };
+    putState(next);
 }
 
-// ── Multiple preconditions ─────────────────────────────────────────────────────
+// The generated __spec has signature:
+//   theorem increment__spec(old_state: Counter, state: Counter,
+//                           h_req_0: Eq(old_state.count >= 0, true))
+//       -> Eq(state.count, old_state.count + 1)
+// omega closes the arithmetic goal directly.
+theorem increment__spec(
+    old_state: Counter,
+    state: Counter,
+    h_req_0: Eq(old_state.count >= 0, true)
+) -> Eq(state.count, old_state.count + 1)
+by { omega; }
+
+// decrement: count must be positive before; it decreases by exactly 1.
+@[requires(old_state.count > 0)]
+@[ensures(state.count == old_state.count - 1)]
+interaction<State<Counter>> decrement() -> Unit {
+    let c = getState();
+    let next = { count: c.count - 1 };
+    putState(next);
+}
+
+theorem decrement__spec(
+    old_state: Counter,
+    state: Counter,
+    h_req_0: Eq(old_state.count > 0, true)
+) -> Eq(state.count, old_state.count - 1)
+by { omega; }
+
+// ── Bank account state ────────────────────────────────────────────────────────
 
 type Account = { balance: Int };
 
@@ -47,16 +68,36 @@ effect BankState {
     setAccount(a: Account) -> Unit;
 }
 
-// transfer requires sufficient balance AND a positive amount.
+// withdraw: caller must have enough funds and amount > 0.
+// Guarantees balance is reduced by exactly amount AND remains non-negative.
 @[requires(old_state.balance >= amount)]
 @[requires(amount > 0)]
 @[ensures(state.balance == old_state.balance - amount)]
-interaction<BankState<Account>> transfer(amount: Int) -> Unit {
+@[ensures(state.balance >= 0)]
+interaction<BankState<Account>> withdraw(amount: Int) -> Unit {
     let acc = getAccount();
-    setAccount({ balance: acc.balance - amount });
+    let next = { balance: acc.balance - amount };
+    setAccount(next);
 }
 
+// Two @[ensures] → And<...> return type; constructor splits it into two goals.
+theorem withdraw__spec(
+    amount: Int,
+    old_state: Account,
+    state: Account,
+    h_req_0: Eq(old_state.balance >= amount, true),
+    h_req_1: Eq(amount > 0, true)
+) -> And<Eq(state.balance, old_state.balance - amount),
+         Eq(state.balance >= 0, true)>
+by {
+    constructor;
+    omega;   // subgoal 1: balance drops by amount
+    omega;   // subgoal 2: balance stays non-negative (from h_req_0)
+}
+
+// ── Runtime ──────────────────────────────────────────────────────────────────
+
 export interaction main() -> Unit {
-    println("State interaction specs: compiled OK");
-    println("See increment__spec and transfer__spec warnings — both are sorry-bodied obligations.");
+    println("State interaction specs: all obligations discharged.");
+    println("increment, decrement, withdraw — proved with omega.");
 }

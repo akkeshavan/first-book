@@ -26,7 +26,7 @@ function double(n: Int) -> Int {
 the compiler generates the theorem:
 
 ```first
-theorem double__spec(n: Int, h: Eq(n > 0, true)) -> Eq(double(n) > n, true)
+theorem double__spec(n: Int, h_req_0: Eq(n > 0, true)) -> Eq(double(n) > n, true)
 by { sorry; }
 ```
 
@@ -70,7 +70,7 @@ function double(n: Int) -> Int {
 Generated obligation (two `@[ensures]` become an `And`):
 
 ```first
-theorem double__spec(n: Int, h: Eq(n > 0, true))
+theorem double__spec(n: Int, h_req_0: Eq(n > 0, true))
     -> And<Eq(double(n) > 0, true), Eq(double(n) > n, true)>
 by { sorry; }
 ```
@@ -78,10 +78,12 @@ by { sorry; }
 Proof that compiles and passes:
 
 ```first
-theorem double__spec(n: Int, h: Eq(n > 0, true))
+theorem double__spec(n: Int, h_req_0: Eq(n > 0, true))
     -> And<Eq(double(n) > 0, true), Eq(double(n) > n, true)>
 by {
-    omega;
+    constructor;  // split And into two subgoals
+    omega;        // subgoal 1: double(n) > 0
+    omega;        // subgoal 2: double(n) > n
 }
 ```
 
@@ -96,7 +98,7 @@ Change the postcondition to something untrue:
 
 ```first
 @[requires(n > 0)]
-@[ensures(result > n * 3)]      -- ✗ double(n) = 2*n, which is NOT > 3*n for n > 0
+@[ensures(result > n * 3)]      // ✗ double(n) = 2*n, which is NOT > 3*n for n > 0
 function double(n: Int) -> Int {
     return n * 2;
 }
@@ -105,10 +107,10 @@ function double(n: Int) -> Int {
 Any attempt to prove the obligation fails:
 
 ```first
-theorem double__spec(n: Int, h: Eq(n > 0, true))
+theorem double__spec(n: Int, h_req_0: Eq(n > 0, true))
     -> Eq(double(n) > n * 3, true)
 by {
-    omega;   -- ✗ error: omega: goal not provable (2*n > 3*n is false for n=1)
+    omega;   // ✗ error: omega: goal not provable (2*n > 3*n is false for n=1)
 }
 ```
 
@@ -123,7 +125,7 @@ The prover works only with what is in scope. Without `@[requires]`, there is no
 hypothesis to draw from:
 
 ```first
-@[ensures(result > 0)]          -- no @[requires] — n could be negative
+@[ensures(result > 0)]          // no @[requires] — n could be negative
 function double(n: Int) -> Int {
     return n * 2;
 }
@@ -141,7 +143,7 @@ If you try to prove it:
 ```first
 theorem double__spec(n: Int) -> Eq(double(n) > 0, true)
 by {
-    omega;   -- ✗ error: omega: goal not provable (n=-1 gives double(n)=-2)
+    omega;   // ✗ error: omega: goal not provable (n=-1 gives double(n)=-2)
 }
 ```
 
@@ -155,8 +157,8 @@ function double(n: Int) -> Int {
     return n * 2;
 }
 
-theorem double__spec(n: Int, h: Eq(n > 0, true)) -> Eq(double(n) > 0, true)
-by { omega; }   -- ✓ passes
+theorem double__spec(n: Int, h_req_0: Eq(n > 0, true)) -> Eq(double(n) > 0, true)
+by { omega; }   // ✓ passes
 ```
 
 ---
@@ -171,7 +173,7 @@ function square(n: Int) -> Int {
 
 theorem square__spec(n: Int) -> Eq(square(n), n * n)
 by {
-    ring;   -- ✓ ring closes polynomial equalities directly
+    ring;   // ✓ ring closes polynomial equalities directly
 }
 ```
 
@@ -190,7 +192,7 @@ function succ(n: Int) -> Int {
 
 theorem succ__spec(n: Int) -> Eq(succ(n), n + 1)
 by {
-    ring;   -- ✓ succ(n) = n+1 by definition; ring closes it
+    ring;   // ✓ succ(n) = n+1 by definition; ring closes it
 }
 ```
 
@@ -204,28 +206,28 @@ and you have proved nothing linking the function to its output, no tactic will
 close the goal:
 
 ```first
-@[ensures(result == n)]         -- claims double returns n unchanged
+@[ensures(result == n)]         // claims double returns n unchanged
 function double(n: Int) -> Int {
-    return n * 2;               -- but it returns 2*n
+    return n * 2;               // but it returns 2*n
 }
 
 theorem double__spec(n: Int) -> Eq(double(n), n)
 by {
-    ring;   -- ✗ fails: ring cannot prove double(n) = n without a body lemma
-    -- omega would also fail
+    ring;   // ✗ fails: ring cannot prove double(n) = n
+    // omega would also fail
 }
 ```
 
-The proof cannot proceed without a theorem linking `double(n)` to `n * 2`. If
-you add one:
+The proof cannot proceed — omega and ring both see `double(n) = n * 2` and
+cannot prove `n * 2 = n`. If you try to build a bridge:
 
 ```first
 theorem double_def(n: Int) -> Eq(double(n), n * 2) by { ring; }
 
 theorem double__spec(n: Int) -> Eq(double(n), n)
 by {
-    rw [double_def];    -- rewrite double(n) → n*2
-    ring;               -- ✗ still fails: n*2 = n is false for n ≠ 0
+    rw [double_def];    // rewrite double(n) → n*2
+    ring;               // ✗ still fails: n*2 = n is false for n ≠ 0
 }
 ```
 
@@ -247,10 +249,12 @@ function add_pos(n: Int, m: Int) -> Int {
     return n + m;
 }
 
-theorem add_pos__spec(n: Int, m: Int, h0: Eq(n > 0, true), h1: Eq(m > 0, true))
+theorem add_pos__spec(n: Int, m: Int, h_req_0: Eq(n > 0, true), h_req_1: Eq(m > 0, true))
     -> And<Eq(add_pos(n, m) > 0, true), Eq(add_pos(n, m) >= n + m, true)>
 by {
-    omega;   -- ✓ both subgoals follow from h0 and h1 by linear arithmetic
+    constructor;
+    omega;   // subgoal 1: add_pos(n,m) > 0 — follows from h_req_0, h_req_1
+    omega;   // subgoal 2: add_pos(n,m) >= n+m — direct
 }
 ```
 
@@ -300,14 +304,20 @@ function add_pos(n: Int, m: Int) -> Int {
 
 // ── Proof obligations ───────────────────────────────────────────
 
-theorem double__spec(n: Int, h: Eq(n > 0, true))
+theorem double__spec(n: Int, h_req_0: Eq(n > 0, true))
     -> And<Eq(double(n) > 0, true), Eq(double(n) > n, true)>
-by { omega; }
+by {
+    constructor;
+    omega;
+    omega;
+}
 
 theorem succ__spec(n: Int) -> Eq(succ(n), n + 1)
 by { ring; }
 
-theorem add_pos__spec(n: Int, m: Int, h0: Eq(n > 0, true), h1: Eq(m > 0, true))
+theorem add_pos__spec(n: Int, m: Int,
+                      h_req_0: Eq(n > 0, true),
+                      h_req_1: Eq(m > 0, true))
     -> Eq(add_pos(n, m) > 0, true)
 by { omega; }
 
@@ -317,6 +327,7 @@ export interaction main() -> Unit {
     println("double(5)      = " + intToString(double(5)));
     println("succ(10)       = " + intToString(succ(10)));
     println("add_pos(3, 4)  = " + intToString(add_pos(3, 4)));
+    println("All specs fully discharged.");
 }
 ```
 
