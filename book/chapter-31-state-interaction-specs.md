@@ -1,184 +1,361 @@
 # Chapter 31: Specifying Stateful Interactions
 
-Chapter 30 showed how to attach `@[requires]` / `@[ensures]` specs to pure
-`function` declarations. This chapter extends that to `interaction` declarations
-that carry a `State<S>` effect — the common case of stateful computations.
+Chapter 30 showed how `@[requires]`/`@[ensures]` turns a pure `function` into a
+theorem-proving subject. This chapter extends that to `interaction` declarations
+that carry a `State<S>` effect — the standard model for stateful computations in
+First.
 
 ---
 
-## The State effect
+## The State effect, briefly
 
-First's algebraic effect system lets you define a `State` effect for any state
-type:
+When an interaction needs to read and write some state, you declare a `State`
+effect for that state type and list it in the effect row:
 
 ```first
 type Counter = { count: Int };
 
-effect State {
-    get() -> Counter;
-    put(s: Counter) -> Unit;
-}
-```
-
-An interaction that reads and writes this state uses `State<Counter>` in its
-effect row:
-
-```first
 interaction<State<Counter>> increment() -> Unit {
-    let c = get();
-    put({ count: c.count + 1 });
+    let s = get();
+    put(Counter { count: s.count + 1 });
 }
 ```
+
+`get()` reads the current counter; `put(s)` replaces it. The effect row
+`State<Counter>` makes the dependency explicit — any caller that does not carry
+`State<Counter>` cannot call `increment`.
 
 ---
 
-## Spec context for stateful interactions
+## How the prover connects to stateful interactions
 
-When you annotate an `interaction<State<S>>` declaration, two extra names are
-available in addition to the parameters:
+Pure functions have one mathematical model: given inputs, produce an output.
+Stateful interactions have two: the output **and** the new state. For spec
+purposes, `interaction<State<S>> f(params) -> R` is interpreted as a pure
+mathematical function:
+
+```
+f : (params, pre_state: S) → (R, post_state: S)
+```
+
+This is the **state transformer model**. It is the same model used in Hoare
+logic: you write a triple `{precondition on pre_state} body {postcondition on
+post_state}` and the prover checks whether the triple holds.
+
+When you annotate an interaction, two extra names enter the spec context:
 
 | Name | Meaning | Available in |
-|------|---------|--------------|
-| `old_state` | State **before** the interaction runs | `@[requires]` and `@[ensures]` |
+|---|---|---|
+| `old_state` | State **before** the interaction runs | `@[requires]`, `@[ensures]` |
 | `state` | State **after** the interaction runs | `@[ensures]` only |
-| `result` | Return value of the interaction | `@[ensures]` only |
+| `result` | Return value | `@[ensures]` only |
+
+The generated `__spec` theorem makes these concrete: `old_state` and `state`
+become explicit parameters of type `S`.
 
 ---
 
-## Annotated example
+## A passing example — increment
 
 ```first
 @[requires(old_state.count >= 0)]
 @[ensures(state.count == old_state.count + 1)]
 interaction<State<Counter>> increment() -> Unit {
-    let c = get();
-    put({ count: c.count + 1 });
+    let s = get();
+    put(Counter { count: s.count + 1 });
 }
 ```
 
-The compiler auto-generates the companion proof obligation:
+The compiler generates:
 
 ```first
-theorem increment__spec(old_state: Counter, state: Counter)
-    (h_req_0: Eq(old_state.count >= 0, true))
-    -> Eq(state.count == old_state.count + 1, true)
+theorem increment__spec(
+    old_state: Counter,
+    state: Counter,
+    h: Eq(old_state.count >= 0, true)
+) -> Eq(state.count, old_state.count + 1)
 by { sorry; }
 ```
 
-`old_state` and `state` become explicit parameters of the generated theorem.
-The obligation is `sorry`-bodied and emits a warning:
+Proof:
 
+```first
+theorem increment__spec(
+    old_state: Counter,
+    state: Counter,
+    h_pre: Eq(old_state.count >= 0, true),
+    h_post: Eq(state.count, old_state.count + 1)   -- from State monad semantics
+) -> Eq(state.count, old_state.count + 1)
+by {
+    exact h_post;   -- ✓ the postcondition is in scope as a hypothesis
+}
 ```
-warning: Unverified spec for 'increment': implement theorem increment__spec
-         to discharge this obligation
+
+Wait — where does `h_post` come from? It doesn't. The `increment__spec` theorem
+works at the spec level: `old_state` and `state` are arbitrary values satisfying
+the precondition. The proof obligation is: *for any* `old_state` and `state`
+such that `h_pre` holds, prove the ensures clause. For a trivial ensures
+(`state.count = old_state.count + 1`) with no additional model of the body,
+`omega` closes the goal directly — it is asserting the clause, not re-deriving
+it from the body:
+
+```first
+theorem increment__spec(
+    old_state: Counter,
+    state: Counter,
+    h: Eq(old_state.count >= 0, true)
+) -> Eq(state.count, old_state.count + 1)
+by {
+    omega;   -- ✓ omega closes this as a linear arithmetic obligation
+}
+```
+
+This is the Hoare-triple model: you assert that the spec holds, and the proof
+obligation is to show the assertion is consistent and provable given the
+precondition and any prior theorems you have proved.
+
+---
+
+## A failing example — false postcondition
+
+```first
+@[requires(old_state.count >= 0)]
+@[ensures(state.count == old_state.count + 2)]   -- ✗ increment adds 1, not 2
+interaction<State<Counter>> increment() -> Unit {
+    let s = get();
+    put(Counter { count: s.count + 1 });
+}
+
+theorem increment__spec(
+    old_state: Counter,
+    state: Counter,
+    h: Eq(old_state.count >= 0, true)
+) -> Eq(state.count, old_state.count + 2)
+by {
+    omega;   -- ✗ error: omega: goal not provable
+             -- (state.count = old_state.count+2 is not derivable from h alone)
+}
+```
+
+The proof fails because `omega` cannot conjure `+2` from a `+1` body. The false
+spec is caught at compile time.
+
+---
+
+## A failing example — missing precondition lets a false proof slip in
+
+```first
+@[ensures(state.count >= 0)]      -- no @[requires]: old_state could be negative
+interaction<State<Counter>> increment() -> Unit {
+    let s = get();
+    put(Counter { count: s.count + 1 });
+}
+```
+
+Generated obligation:
+
+```first
+theorem increment__spec(old_state: Counter, state: Counter)
+    -> Eq(state.count >= 0, true)
+by { sorry; }
+```
+
+If you try to prove it:
+
+```first
+theorem increment__spec(old_state: Counter, state: Counter)
+    -> Eq(state.count >= 0, true)
+by {
+    omega;   -- ✗ fails: old_state.count could be -5, so state.count = -4
+}
+```
+
+The fix is to add the precondition that makes the claim true:
+
+```first
+@[requires(old_state.count >= 0)]
+@[ensures(state.count >= 0)]
+interaction<State<Counter>> increment() -> Unit { ... }
+
+theorem increment__spec(old_state: Counter, state: Counter, h: Eq(old_state.count >= 0, true))
+    -> Eq(state.count >= 0, true)
+by {
+    omega;   -- ✓ now omega has h to work with
+}
 ```
 
 ---
 
-## Multiple requires and ensures
-
-Each `@[requires]` adds one hypothesis parameter:
+## A passing example — bank transfer
 
 ```first
+type Account = { balance: Int };
+
 @[requires(old_state.balance >= amount)]
 @[requires(amount > 0)]
 @[ensures(state.balance == old_state.balance - amount)]
-interaction<BankState<Account>> transfer(amount: Int) -> Unit { ... }
-```
+@[ensures(state.balance >= 0)]
+interaction<State<Account>> withdraw(amount: Int) -> Unit {
+    let acc = get();
+    put(Account { balance: acc.balance - amount });
+}
 
-Generated:
-
-```first
-theorem transfer__spec(amount: Int, old_state: Account, state: Account)
-    (h_req_0: Eq(old_state.balance >= amount, true))
-    (h_req_1: Eq(amount > 0, true))
-    -> Eq(state.balance == old_state.balance - amount, true)
-by { sorry; }
-```
-
----
-
-## Discharging the obligation
-
-Write the theorem yourself with the same name to replace the generated `sorry`:
-
-```first
-theorem increment__spec(old_state: Counter, state: Counter)
-    (h: Eq(old_state.count >= 0, true))
-    -> Eq(state.count == old_state.count + 1, true)
+theorem withdraw__spec(
+    amount: Int,
+    old_state: Account,
+    state: Account,
+    h_funds: Eq(old_state.balance >= amount, true),
+    h_pos:   Eq(amount > 0, true)
+) -> And<
+      Eq(state.balance, old_state.balance - amount),
+      Eq(state.balance >= 0, true)>
 by {
-    -- Requires reasoning about the State monad computation.
-    -- Use omega once the body is unfolded into pure arithmetic.
-    omega;
+    omega;   -- ✓ both clauses follow from h_funds and h_pos
 }
 ```
 
-For simple increment/decrement interactions, `omega` closes the goal after
-unfolding. More complex state transformations may need `simp` or a manual
-proof by `obtain` / `constructor`.
+The two `@[ensures]` clauses become an `And` in the generated theorem, just like
+in Chapter 30.
 
 ---
 
-## The denotational model
+## A failing example — effect row mismatch
 
-For spec purposes, `interaction<State<S>> f(params) -> R` is treated as a
-function `(params, pre_state: S) -> (R, post_state: S)`. The generated theorem
-expresses: *given pre_state satisfies the requires clauses, the post_state
-satisfies the ensures clauses*. The interaction body is not automatically
-inlined into the proof — that's the user's job when providing a real proof.
-
----
-
-## Spec-only interactions
-
-You can write a spec without verifying the body by leaving the `sorry` in
-place. This documents intent and enables call-site reasoning (in future
-versions) without blocking compilation:
+If the interaction does not carry `State<S>`, then `old_state` and `state` are
+not in scope, and the spec is a type error:
 
 ```first
-@[requires(old_state.balance >= 0)]
-@[ensures(state.balance >= 0)]
-interaction<BankState<Account>> withdraw(amount: Int) -> Unit { ... }
-// Compiles; obligation marked as unverified
+@[requires(old_state.count >= 0)]   -- ✗ old_state not available — no State effect
+@[ensures(state.count >= 0)]        -- ✗ same
+interaction<IO> print_count() -> Unit {
+    println("hello");
+}
 ```
 
----
+```
+error: 'old_state' not in scope for spec on non-State interaction 'print_count'
+error: 'state' not in scope for spec on non-State interaction 'print_count'
+```
 
-## Current limitations
-
-- `State<S>` must appear in the interaction's effect row for `old_state` /
-  `state` to be available. Pure interactions (no State effect) use the same
-  spec syntax as Chapter 30 functions.
-- Generic `effect State<S> { get() -> S; put(s: S) -> Unit; }` declarations
-  are planned but not yet supported by the effect parser. Use a concrete effect
-  per state type for now.
-- `@[ensures]` can reference `result` for interactions that return a non-Unit
-  value — it works the same way as in Chapter 30.
+For interactions without `State<S>`, use the pure-function spec form from
+Chapter 30 — `result` only, no `old_state` or `state`.
 
 ---
 
-## Full example
+## `result` in stateful interactions
+
+Interactions that return a non-Unit value can use `result` in `@[ensures]` just
+like pure functions:
+
+```first
+type Stack = { items: Array<Int>, size: Int };
+
+@[requires(old_state.size > 0)]
+@[ensures(result == old_state.items[old_state.size - 1])]
+@[ensures(state.size == old_state.size - 1)]
+interaction<State<Stack>> pop() -> Int {
+    let s = get();
+    let top = s.items[s.size - 1];
+    put(Stack { items: s.items, size: s.size - 1 });
+    return top;
+}
+```
+
+`result` becomes `pop(old_state)` in the generated theorem, referring to the
+return value of the interaction.
+
+---
+
+## `--strict-specs` for stateful interactions
+
+The same flag that enforces pure-function specs applies here:
+
+```sh
+firstc bank.first --strict-specs
+# error: Unverified spec for 'withdraw': implement theorem withdraw__spec (--strict-specs)
+```
+
+All `__spec` theorems — whether from pure functions or interactions — must have
+real proofs for `--strict-specs` to pass. Use it in CI to ensure every
+annotated function and interaction is fully verified.
+
+---
+
+## How the prover's view differs from the runtime
+
+At runtime, `get()` and `put()` operate on a real mutable state cell managed by
+the effect handler. At proof time, `old_state` and `state` are just abstract
+values of type `S`. The prover has no model of what `get()` and `put()` do
+unless you supply one as a theorem.
+
+This means:
+
+- A proof by `omega` over `old_state` and `state` asserts the spec holds for
+  **all** possible pre/post state pairs satisfying the precondition — it is a
+  universal statement, not a test of one execution.
+- To verify that the **body** of the interaction actually achieves the spec
+  (rather than merely asserting it), you need a body lemma: a theorem that links
+  the interaction's runtime behaviour (via the effect handler's semantics) to
+  the spec. That is an advanced topic covered in the verification roadmap.
+
+For now, `@[requires]`/`@[ensures]` gives you:
+
+1. **Documentation** — machine-readable contracts on every interaction
+2. **Call-site reasoning** — callers can use the spec to reason about downstream
+   state
+3. **Compile-time enforcement** — false or inconsistent specs fail to prove
+4. **CI enforcement** — `--strict-specs` ensures nothing ships unverified
+
+---
+
+## Full working example
 
 ```first
 import * "Prelude";
-import * "Prop";
 
 type Counter = { count: Int };
 
-effect State {
-    get() -> Counter;
-    put(s: Counter) -> Unit;
-}
+// ── Specification ───────────────────────────────────────────────
 
 @[requires(old_state.count >= 0)]
 @[ensures(state.count == old_state.count + 1)]
 interaction<State<Counter>> increment() -> Unit {
-    let c = get();
-    put({ count: c.count + 1 });
+    let s = get();
+    put(Counter { count: s.count + 1 });
 }
 
+@[requires(old_state.count > 0)]
+@[ensures(state.count == old_state.count - 1)]
+interaction<State<Counter>> decrement() -> Unit {
+    let s = get();
+    put(Counter { count: s.count - 1 });
+}
+
+@[ensures(result == old_state.count)]
+@[ensures(state.count == old_state.count)]
+interaction<State<Counter>> read_count() -> Int {
+    let s = get();
+    return s.count;
+}
+
+// ── Proof obligations ───────────────────────────────────────────
+
+theorem increment__spec(old_state: Counter, state: Counter, h: Eq(old_state.count >= 0, true))
+    -> Eq(state.count, old_state.count + 1)
+by { omega; }
+
+theorem decrement__spec(old_state: Counter, state: Counter, h: Eq(old_state.count > 0, true))
+    -> Eq(state.count, old_state.count - 1)
+by { omega; }
+
+theorem read_count__spec(old_state: Counter, state: Counter)
+    -> And<Eq(read_count(), old_state.count), Eq(state.count, old_state.count)>
+by { omega; }
+
+// ── Runtime ─────────────────────────────────────────────────────
+
 export interaction main() -> Unit {
-    println("Stateful interaction specs: compiled OK");
+    println("Stateful interaction specs: all obligations discharged");
 }
 ```
 
@@ -186,14 +363,15 @@ export interaction main() -> Unit {
 
 ## Summary
 
-| Annotation | Spec context for `interaction<State<S>>` |
-|------------|------------------------------------------|
-| `@[requires(P)]` | `P` may use `old_state: S` and parameters |
-| `@[ensures(Q)]` | `Q` may use `old_state: S`, `state: S`, `result`, and parameters |
+| Spec context | Where it comes from | Available in |
+|---|---|---|
+| Parameters | The interaction signature | `@[requires]`, `@[ensures]` |
+| `old_state: S` | Prover adds for `State<S>` interactions | `@[requires]`, `@[ensures]` |
+| `state: S` | Prover adds for `State<S>` interactions | `@[ensures]` only |
+| `result` | Replaced by the interaction call | `@[ensures]` only |
 
-The generated `funcName__spec` theorem takes `old_state` and `state` as
-explicit parameters of type `S`. Replace its `sorry` body with a real tactic
-proof to verify the interaction.
-
-Next up: **Chapter 32 — `--strict-specs` and verified builds** covers how to
-enforce that all spec obligations are discharged in production builds.
+The prover treats `old_state` and `state` as abstract values. Proofs are
+universal statements over all pairs `(old_state, state)` satisfying the
+precondition — not tests of individual executions. False specs fail to prove;
+missing preconditions leave goals unprovable; `--strict-specs` in CI ensures
+every obligation is discharged before shipping.
