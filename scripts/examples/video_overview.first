@@ -1,0 +1,255 @@
+// Video script companion — all examples verified
+import * "Prelude";
+import * "Prop";
+import * "Vec";
+import * "Monad";
+
+// ════════════════════════════════════════════════════════════════
+// SECTION 1: Functions — pure, no side effects
+// ════════════════════════════════════════════════════════════════
+
+function add(a: Int, b: Int) -> Int {
+    return a + b;
+}
+
+function multiply(a: Int, b: Int) -> Int {
+    return a * b;
+}
+
+// let bindings are immutable inside functions
+function circleArea(r: Int) -> Int {
+    let radiusSq = r * r;
+    let piScaled = 314159;       // pi × 100000, integer arithmetic
+    return piScaled * radiusSq;
+}
+
+// ════════════════════════════════════════════════════════════════
+// SECTION 2: Recursion and tail recursion
+// ════════════════════════════════════════════════════════════════
+
+// Simple recursion
+function factorial(n: Int) -> Int {
+    return if (n <= 1) { 1 } else { n * factorial(n - 1) };
+}
+
+// Tail-recursive with decreasing hint and `total` annotation
+total function factHelper(n: Int, acc: Int) -> Int {
+    decreasing(n);
+    return if (n <= 1) { acc } else { factHelper(n - 1, n * acc) };
+}
+
+function factTail(n: Int) -> Int {
+    return factHelper(n, 1);
+}
+
+// Tail-recursive Fibonacci
+total function fibHelper(n: Int, a: Int, b: Int) -> Int {
+    decreasing(n);
+    return if (n == 0) { a } else { fibHelper(n - 1, b, a + b) };
+}
+
+function fib(n: Int) -> Int {
+    return fibHelper(n, 0, 1);
+}
+
+// ════════════════════════════════════════════════════════════════
+// SECTION 3: Records and ADTs
+// ════════════════════════════════════════════════════════════════
+
+type Point = { x: Int, y: Int };
+
+function distSq(p: Point, q: Point) -> Int {
+    let dx = p.x - q.x;
+    let dy = p.y - q.y;
+    return dx * dx + dy * dy;
+}
+
+type Shape =
+    | Circle(radius: Int)
+    | Rect(width: Int, height: Int)
+    | Triangle(base: Int, height: Int);
+
+function area(s: Shape) -> Int {
+    return match s {
+        Circle(r)       => r * r,
+        Rect(w, h)      => w * h,
+        Triangle(b, h)  => (b * h) / 2
+    };
+}
+
+// ════════════════════════════════════════════════════════════════
+// SECTION 4: Generics
+// ════════════════════════════════════════════════════════════════
+
+function identity<T>(x: T) -> T {
+    return x;
+}
+
+function constant<A, B>(a: A, b: B) -> A {
+    return a;
+}
+
+type Pair<A, B> = { fst: A, snd: B };
+
+function swap<A, B>(p: Pair<A, B>) -> Pair<B, A> {
+    return { fst: p.snd, snd: p.fst };
+}
+
+// ════════════════════════════════════════════════════════════════
+// SECTION 5: Refinement types
+// ════════════════════════════════════════════════════════════════
+
+function safeDivide(a: Int, b: {{ x: Int where x > 0 }}) -> Int {
+    return a / b;
+}
+
+type NonNeg = {{ n: Int where n >= 0 }};
+
+function abs_val(n: Int) -> NonNeg {
+    return if (n < 0) { 0 - n } else { n };
+}
+
+// ════════════════════════════════════════════════════════════════
+// SECTION 6: Dependent types — Vec<T, n>
+// ════════════════════════════════════════════════════════════════
+
+function makeVec3() -> Vec<Int, 3> {
+    return [10, 20, 30];
+}
+
+function concatVecs() -> Vec<Int, 6> {
+    let a = makeVec3();
+    let b = makeVec3();
+    return vecConcat(a, b);
+}
+
+// ════════════════════════════════════════════════════════════════
+// SECTION 7: Monadic operators (>>= and <$>)
+// ════════════════════════════════════════════════════════════════
+
+function requirePositive(n: Int) -> Option<Int> {
+    return if (n > 0) { Some(n) } else { None() };
+}
+
+function requireSmall(n: Int) -> Option<Int> {
+    return if (n <= 100) { Some(n) } else { None() };
+}
+
+function validate(n: Int) -> Option<Int> {
+    return requirePositive(n) >>= requireSmall;
+}
+
+function doubleOpt(n: Int) -> Int {
+    return n * 2;
+}
+
+// ════════════════════════════════════════════════════════════════
+// SECTION 8: Theorem proving
+// ════════════════════════════════════════════════════════════════
+
+theorem add_comm(a: Int, b: Int) -> Eq(a + b, b + a)
+by { omega; }
+
+theorem add_assoc(a: Int, b: Int, c: Int) -> Eq((a + b) + c, a + (b + c))
+by { omega; }
+
+theorem add_zero(n: Int) -> Eq(n + 0, n)
+by { omega; }
+
+theorem mul_comm(a: Int, b: Int) -> Eq(a * b, b * a)
+by { ring; }
+
+// ════════════════════════════════════════════════════════════════
+// SECTION 9: Spec annotations — @[requires] / @[ensures]
+// ════════════════════════════════════════════════════════════════
+
+@[requires(n > 0)]
+@[ensures(result > n)]
+function double(n: Int) -> Int {
+    return n * 2;
+}
+
+theorem double__spec(n: Int, h_req_0: Eq(n > 0, true))
+    -> Eq(double(n) > n, true)
+by { omega; }
+
+@[requires(n >= 0)]
+@[ensures(result >= 0)]
+@[ensures(result == n * n)]
+function square(n: Int) -> Int {
+    return n * n;
+}
+
+theorem square__spec(n: Int, h_req_0: Eq(n >= 0, true))
+    -> And<Eq(square(n) >= 0, true), Eq(square(n), n * n)>
+by { constructor; omega; ring; }
+
+// ════════════════════════════════════════════════════════════════
+// SECTION 10: Effect rows and interactions
+// ════════════════════════════════════════════════════════════════
+
+type Counter = { count: Int };
+effect CounterState {
+    getCount() -> Counter;
+    putCount(c: Counter) -> Unit;
+}
+
+@[requires(old_state.count >= 0)]
+@[ensures(state.count == old_state.count + 1)]
+interaction<CounterState<Counter>> increment() -> Unit {
+    let c = getCount();
+    let next = { count: c.count + 1 };
+    putCount(next);
+}
+
+theorem increment__spec(
+    old_state: Counter, state: Counter,
+    h_req_0: Eq(old_state.count >= 0, true)
+) -> Eq(state.count, old_state.count + 1)
+by { omega; }
+
+// ════════════════════════════════════════════════════════════════
+// Runtime — print results of all above
+// ════════════════════════════════════════════════════════════════
+
+export interaction main() -> Unit {
+    println("=== Functions ===");
+    println("add(3, 4)         = " + intToString(add(3, 4)));
+    println("multiply(6, 7)    = " + intToString(multiply(6, 7)));
+
+    println("=== Recursion ===");
+    println("factorial(6)      = " + intToString(factorial(6)));
+    println("factTail(6)       = " + intToString(factTail(6)));
+    println("fib(10)           = " + intToString(fib(10)));
+
+    println("=== ADTs ===");
+    println("area Circle(5)    = " + intToString(area(Circle(5))));
+    println("area Rect(4,6)    = " + intToString(area(Rect(4, 6))));
+
+    println("=== Generics ===");
+    println("identity(99)      = " + intToString(identity(99)));
+
+    println("=== Refinement types ===");
+    println("safeDivide(20,4)  = " + intToString(safeDivide(20, 4)));
+    println("abs_val(-7)       = " + intToString(abs_val(0 - 7)));
+
+    println("=== Dependent types ===");
+    let v6 = concatVecs();
+    println("Vec<Int,6> length = " + intToString(arrayLength(v6)));
+
+    println("=== Monadic >>= ===");
+    match validate(42) {
+        Some(n) => println("validate(42)      = Some(" + intToString(n) + ")"),
+        None()  => println("validate(42)      = None")
+    };
+    match validate(0 - 5) {
+        Some(n) => println("validate(-5)      = Some(" + intToString(n) + ")"),
+        None()  => println("validate(-5)      = None")
+    };
+
+    println("=== Specs ===");
+    println("double(7)         = " + intToString(double(7)));
+    println("square(5)         = " + intToString(square(5)));
+
+    println("All examples compiled and ran successfully.");
+}
