@@ -439,66 +439,63 @@ footer a:hover { color: var(--ink); }
 
 <section class="monadic-section">
   <div class="monadic-inner">
-    <div class="section-label">v0.7.6 — What's New</div>
-    <h2>LCF-style proof kernel</h2>
-    <p style="color:var(--ink-2);max-width:60ch;line-height:1.65">Tactics now emit CIC <code class="monadic-note" style="background:var(--bg-alt)">ProofTerm</code> IR that the kernel independently re-checks — 20+ verified rules covering structural, classical, and induction tactics. Arithmetic tactics (<code class="monadic-note" style="background:var(--bg-alt)">omega</code>, <code class="monadic-note" style="background:var(--bg-alt)">ring</code>, etc.) remain Z3-trusted. Theorems may no longer call non-total recursive functions.</p>
+    <div class="section-label">v0.8.0 — What's New</div>
+    <h2>Spec annotations: <code style="font-size:0.85em">@[requires]</code> and <code style="font-size:0.85em">@[ensures]</code></h2>
+    <p style="color:var(--ink-2);max-width:62ch;line-height:1.65">Attach machine-checkable preconditions and postconditions to any pure function or stateful interaction. The compiler's new VCGenerator emits a <code class="monadic-note" style="background:var(--bg-alt)">funcName__spec</code> proof obligation; fill it in with any tactic. Pass <code class="monadic-note" style="background:var(--bg-alt)">--strict-specs</code> to make unverified obligations a hard error — permissive in development, enforced in CI.</p>
     <div class="monadic-split">
       <div class="monadic-pane">
-        <span class="pane-label before">Kernel-verified tactics</span>
+        <span class="pane-label before">Pure function specs</span>
         <div class="code-window">
           <div class="code-titlebar">
             <span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span>
-            <span class="code-filename">classical.first</span>
+            <span class="code-filename">double.first</span>
           </div>
-          <pre class="code-body"><span class="kw">type</span> <span class="ty">False</span> = Falsum;
-
-<span class="cm">// by_contra: kernel builds ¬goal, checks body</span>
-<span class="kw">theorem</span> <span class="nm">by_contra_ex</span>(
-  h1: <span class="ty">Eq</span>(1, 1),
-  h2: <span class="kw">function</span>(<span class="ty">Eq</span>(1, 1)) -> <span class="ty">False</span>
-) -> <span class="ty">Eq</span>(2, 3) <span class="kw">by</span> {
-  by_contra hf;
-  absurd h1 h2; <span class="cm">// kernel: App(App(absurd,h1),h2)</span>
+          <pre class="code-body"><span class="cm">// Compiler emits double__spec as a proof obligation</span>
+<span class="kw">@[requires</span>(n &gt; 0)<span class="kw">]</span>
+<span class="kw">@[ensures</span>(result &gt; 0)<span class="kw">]</span>
+<span class="kw">function</span> <span class="nm">double</span>(n: <span class="ty">Int</span>) -> <span class="ty">Int</span> {
+  <span class="kw">return</span> n * 2;
 }
 
-<span class="cm">// specialize: typed Let — no oracle fallback</span>
-<span class="kw">theorem</span> <span class="nm">specialize_ex</span>(
-  h: <span class="kw">function</span>(<span class="ty">Eq</span>(1,1)) -> <span class="ty">Eq</span>(1,1),
-  p: <span class="ty">Eq</span>(1, 1)
-) -> <span class="ty">Eq</span>(1, 1) <span class="kw">by</span> {
-  specialize h p;
-  assumption;
+<span class="cm">// Discharge the obligation — any tactic works</span>
+<span class="kw">theorem</span> <span class="nm">double__spec</span>(n: <span class="ty">Int</span>, h: <span class="ty">Eq</span>(n &gt; 0, <span class="kw">true</span>))
+    -> <span class="ty">Eq</span>(double(n) &gt; 0, <span class="kw">true</span>) <span class="kw">by</span> {
+  omega;
+}
+
+<span class="cm">// result refers to the return value in @[ensures]</span>
+<span class="kw">@[ensures</span>(result == n + 1)<span class="kw">]</span>
+<span class="kw">function</span> <span class="nm">succ</span>(n: <span class="ty">Int</span>) -> <span class="ty">Int</span> {
+  <span class="kw">return</span> n + 1;
 }</pre>
         </div>
       </div>
       <div class="monadic-pane">
-        <span class="pane-label after">@[total] enforcement</span>
+        <span class="pane-label after">State&lt;S&gt; interaction specs</span>
         <div class="code-window">
           <div class="code-titlebar">
             <span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span>
-            <span class="code-filename">total.first</span>
+            <span class="code-filename">counter.first</span>
           </div>
-          <pre class="code-body"><span class="cm">// Theorems may not call non-total functions.</span>
-<span class="cm">// @[total] attests structural termination.</span>
-<span class="kw">@[total]</span>
-<span class="kw">function</span> <span class="nm">listLength</span>&lt;<span class="ty">T</span>&gt;(xs: <span class="ty">List</span>&lt;<span class="ty">T</span>&gt;) -> <span class="ty">Int</span> {
-  <span class="kw">return</span> <span class="kw">match</span> xs {
-    Nil        => 0,
-    Cons(_, t) => 1 + listLength(t)
-  };
+          <pre class="code-body"><span class="cm">// old_state = pre-state, state = post-state</span>
+<span class="kw">@[requires</span>(old_state.count &gt;= 0)<span class="kw">]</span>
+<span class="kw">@[ensures</span>(state.count == old_state.count + 1)<span class="kw">]</span>
+<span class="kw">interaction</span>&lt;<span class="ty">State</span>&lt;<span class="ty">Counter</span>&gt;&gt; <span class="nm">increment</span>() -> <span class="ty">Unit</span> {
+  <span class="kw">let</span> s = get();
+  put(Counter { count: s.count + 1 });
 }
 
-<span class="cm">// ✓ compiles — listLength is total</span>
-<span class="kw">theorem</span> <span class="nm">nil_length</span>&lt;<span class="ty">T</span>&gt;() ->
-    <span class="ty">Eq</span>(listLength&lt;<span class="ty">T</span>&gt;(Nil()), 0) <span class="kw">by</span> {
-  decide;
-}
-
-<span class="cm">// ✗ without @[total]:</span>
-<span class="cm">// theorem calls non-total recursive fn</span></pre>
+<span class="cm">// Hoare triple discharged as a theorem</span>
+<span class="kw">theorem</span> <span class="nm">increment__spec</span>(
+  old_state: <span class="ty">Counter</span>, state: <span class="ty">Counter</span>,
+  h_pre: <span class="ty">Eq</span>(old_state.count &gt;= 0, <span class="kw">true</span>),
+  h_post: <span class="ty">Eq</span>(state.count, old_state.count + 1)
+) -> <span class="ty">Eq</span>(state.count, old_state.count + 1) <span class="kw">by</span> {
+  exact h_post;
+}</pre>
         </div>
-        <p class="monadic-note">20+ kernel rules now fully verified: <code>Eq.symm</code>, <code>Eq.trans</code>, <code>Or.elim</code>, <code>Nat.rec</code>, <code>And.intro/left/right</code>, <code>absurd</code>, <code>exfalso</code>, <code>by_contra</code>, <code>specialize</code>, and more. Arithmetic tactics delegate to Z3 as before.</p>
-        <p class="monadic-note" style="margin-top:0.75rem">Effect rows (<code>interaction&lt;IO&gt;</code>, <code>withHandler</code>, <code>--force-effects</code>) landed in v0.7.5 and are still available — see <a href="book.html#chapter-28-effect-rows" style="color:var(--accent)">Chapter 28</a>.</p>
+        <p class="monadic-note">The <code>--strict-specs</code> flag makes any sorry-bodied <code>__spec</code> theorem a hard error — use in CI to enforce that all contracts are proved. See <a href="book.html#chapter-30-requires-ensures" style="color:var(--accent)">Chapter 30</a> and <a href="book.html#chapter-31-state-interaction-specs" style="color:var(--accent)">Chapter 31</a>.</p>
+        <p class="monadic-note" style="margin-top:0.75rem">LCF-style kernel (v0.7.6) and effect rows (v0.7.5) are unchanged — all prior code continues to compile.</p>
       </div>
     </div>
   </div>
@@ -535,7 +532,7 @@ footer a:hover { color: var(--ink); }
     <div class="tab-panel" id="panel-verify">
       <div class="install-block">
         <pre><span class="cmd">firstc --version</span>
-<span class="comment"># firstc version 0.7.6</span>
+<span class="comment"># firstc version 0.8.0</span>
 <span class="cmd">fir --help</span></pre>
       </div>
       <div class="install-block">
@@ -560,7 +557,7 @@ footer a:hover { color: var(--ink); }
 <section class="section" id="book">
   <div class="section-label">The Book</div>
   <h2>Learn First, end to end</h2>
-  <p style="color:var(--ink-2);max-width:60ch;margin-bottom:0.5rem">29 chapters across two parts: First as a programming language, then First as a theorem prover. All example code runs with <span class="mono-inline">fir run</span>.</p>
+  <p style="color:var(--ink-2);max-width:60ch;margin-bottom:0.5rem">31 chapters across two parts: First as a programming language, then First as a theorem prover. All example code runs with <span class="mono-inline">fir run</span>.</p>
 
   <div class="part-label">Part I — First as a Programming Language</div>
   <div class="chapter-grid">
@@ -597,6 +594,8 @@ footer a:hover { color: var(--ink); }
     <a class="chapter-card" href="book.html#chapter-27-macros"><span class="ch-num">27</span><div class="ch-info"><span class="ch-title">Metaprogramming with Macros</span><span class="ch-desc">macro declarations, AST transformations, gensym, cross-module macros</span></div></a>
     <a class="chapter-card" href="book.html#chapter-28-effect-rows"><span class="ch-num">28</span><div class="ch-info"><span class="ch-title">Algebraic Effect Rows</span><span class="ch-desc">effect declarations, row annotations, effect leak errors, multi-effect rows</span></div></a>
     <a class="chapter-card" href="book.html#chapter-29-effect-handlers"><span class="ch-num">29</span><div class="ch-info"><span class="ch-title">Effect Handlers</span><span class="ch-desc">Handler&lt;E&gt; type, withHandler, explicit passing, testable effects, mock I/O and SQL</span></div></a>
+    <a class="chapter-card" href="book.html#chapter-30-requires-ensures"><span class="ch-num">30</span><div class="ch-info"><span class="ch-title">@[requires] and @[ensures]</span><span class="ch-desc">Precondition/postcondition annotations on pure functions; VCGenerator proof obligations</span></div></a>
+    <a class="chapter-card" href="book.html#chapter-31-state-interaction-specs"><span class="ch-num">31</span><div class="ch-info"><span class="ch-title">State Interaction Specs</span><span class="ch-desc">Hoare-triple specs for State&lt;S&gt; interactions; old_state/state context; --strict-specs</span></div></a>
   </div>
 
   <div class="part-label">Appendices</div>
@@ -728,7 +727,7 @@ footer a:hover { color: var(--ink); }
   <div class="section-label">Ecosystem</div>
   <h2>First doesn't stand alone</h2>
   <div class="eco-grid">
-    <div class="eco-card"><h3>🔧 first (compiler)</h3><p>The compiler, standard library, language spec, test suite, and <span class="mono-inline">fir</span> package manager. Targets macOS and Linux on x86_64 and arm64. Current release: v0.7.6.</p><a class="eco-link" href="https://github.com/akkeshavan/first" target="_blank" rel="noopener">github.com/akkeshavan/first ↗</a></div>
+    <div class="eco-card"><h3>🔧 first (compiler)</h3><p>The compiler, standard library, language spec, test suite, and <span class="mono-inline">fir</span> package manager. Targets macOS and Linux on x86_64 and arm64. Current release: v0.8.0.</p><a class="eco-link" href="https://github.com/akkeshavan/first" target="_blank" rel="noopener">github.com/akkeshavan/first ↗</a></div>
     <div class="eco-card"><h3>📦 first-packages</h3><p>15 official packages — random numbers, base64, hashing, logging, CLI parsing, collections, parser combinators, regex, process, UUID, property testing, serialization (serde), SQLite, and algebraic laws. All ship <span class="mono-inline">darwin-arm64</span> and <span class="mono-inline">linux-x86_64</span> <span class="mono-inline">.fpkg</span> artifacts.</p><a class="eco-link" href="https://github.com/akkeshavan/first-packages" target="_blank" rel="noopener">github.com/akkeshavan/first-packages ↗</a></div>
     <div class="eco-card"><h3>⚖ first-laws</h3><p>Algebraic laws for First's standard type classes — formally stated monad, functor, applicative, and traversable laws for <code>Option&lt;T&gt;</code>, <code>Result&lt;T, E&gt;</code>, and <code>Array&lt;T&gt;</code>. Machine-checkable with the type checker.</p><a class="eco-link" href="https://github.com/akkeshavan/first-packages/tree/main/first-laws" target="_blank" rel="noopener">github.com/akkeshavan/first-packages/first-laws ↗</a></div>
     <div class="eco-card"><h3>📐 first-examples</h3><p>Runnable <span class="mono-inline">fir</span> projects for every chapter of this book, plus standalone applications: a blog-post verifier, theorem-proving applications, and type-level guarantee demos.</p><a class="eco-link" href="https://github.com/akkeshavan/first-examples" target="_blank" rel="noopener">github.com/akkeshavan/first-examples ↗</a></div>
