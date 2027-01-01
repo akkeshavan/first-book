@@ -1,0 +1,62 @@
+// =============================================================================
+// Chapter 31: Specifying Stateful Interactions with @[requires] / @[ensures]
+// =============================================================================
+// Demonstrates: pre/postcondition annotations on interaction<State<S>> declarations,
+//               old_state / state / result in spec context, generated __spec theorem.
+// =============================================================================
+
+import * "Prelude";
+import * "Prop";
+
+// ── Define a state type and its effect ────────────────────────────────────────
+
+type Counter = { count: Int };
+
+// A concrete State effect for Counter.
+// get() reads the current counter; put(s) replaces it.
+effect State {
+    get() -> Counter;
+    put(s: Counter) -> Unit;
+}
+
+// ── Annotated interaction ──────────────────────────────────────────────────────
+
+// increment() requires the count is non-negative, and guarantees it increases by 1.
+//
+// @[requires] can reference 'old_state' (the pre-state) and interaction parameters.
+// @[ensures]  can reference 'old_state', 'state' (post-state), 'result', and parameters.
+//
+// The compiler generates:
+//   theorem increment__spec(old_state: Counter, state: Counter)
+//       (h_req_0: Eq(old_state.count >= 0, true))
+//       -> Eq(state.count == old_state.count + 1, true)
+//   by { sorry; }
+@[requires(old_state.count >= 0)]
+@[ensures(state.count == old_state.count + 1)]
+interaction<State<Counter>> increment() -> Unit {
+    let c = get();
+    put({ count: c.count + 1 });
+}
+
+// ── Multiple preconditions ─────────────────────────────────────────────────────
+
+type Account = { balance: Int };
+
+effect BankState {
+    getAccount() -> Account;
+    setAccount(a: Account) -> Unit;
+}
+
+// transfer requires sufficient balance AND a positive amount.
+@[requires(old_state.balance >= amount)]
+@[requires(amount > 0)]
+@[ensures(state.balance == old_state.balance - amount)]
+interaction<BankState<Account>> transfer(amount: Int) -> Unit {
+    let acc = getAccount();
+    setAccount({ balance: acc.balance - amount });
+}
+
+export interaction main() -> Unit {
+    println("State interaction specs: compiled OK");
+    println("See increment__spec and transfer__spec warnings — both are sorry-bodied obligations.");
+}
