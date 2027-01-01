@@ -2,3 +2,4 @@ out.bin
 examples/**/*.o
 examples/**/chapter-*/chapter-*
 examples/**/appendix-*/appendix-*
+scripts/
