@@ -19,22 +19,30 @@ function requireSmall(n: Int) -> Option<Int>    { ... }
 Without operators, threading through three fallible stages looks like:
 
 ```first
+function parseInt(s: String) -> Option<Int>    { ... }
+function requirePositive(n: Int) -> Option<Int> { ... }
+function requireSmall(n: Int) -> Option<Int>    { ... }
+function requireEven(n: Int) -> Option<Int>     { ... }
+
 function parseAndValidate(s: String) -> Option<Int> {
-    match parseInt(s) {
+    return match parseInt(s) {
         None    => None(),
         Some(n) => match requirePositive(n) {
             None    => None(),
-            Some(m) => requireSmall(m)
+            Some(m) => match requireSmall(m) {
+                None    => None(),
+                Some(k) => requireEven(k)
+            }
         }
-    }
+    };
 }
 ```
 
-Each additional stage adds another level of nesting. With `>>=`:
+Every step does the same thing: if `Some`, continue; if `None`, propagate. Four stages means four levels of nesting. Add a fifth and the pyramid grows again. With `>>=`:
 
 ```first
 function parseAndValidate(s: String) -> Option<Int> {
-    return parseInt(s) >>= requirePositive >>= requireSmall;
+    return parseInt(s) >>= requirePositive >>= requireSmall >>= requireEven;
 }
 ```
 
@@ -401,7 +409,104 @@ function myTraverseGo<A, B>(
 
 ---
 
-## 9. Operator precedence and associativity
+## 9. Additional operators
+
+The four infix operators (`>>=`, `>>`, `<$>`, `<*>`) handle sequencing and mapping. The Prelude also exposes several named combinators for common patterns that don't warrant a custom operator but appear often enough to have names.
+
+### `pure` — lifting a plain value into a monad
+
+`pure(x)` wraps `x` in the monad, producing `Some(x)` for `Option` and `Ok(x)` for `Result`. It is the identity case — the starting point for a chain that begins with a known value:
+
+```first
+let x: Option<Int> = pure(42);     // Some(42)
+let y: Result<Int, String> = pure(7);  // Ok(7)
+
+// Useful as the base of a >>=  chain built from a literal:
+function validateLiteral(n: Int) -> Option<Int> {
+    return pure(n) >>= requirePositive >>= requireSmall;
+}
+```
+
+### `<|>` — orElse (alternative)
+
+`a <|> b` tries `a`; if it fails, it tries `b`. Both sides must have the same type. On success the first result is kept; `b` is only evaluated when `a` is `None` or `Err`.
+
+```first
+// Fall back to a default parser if the primary one fails
+function parseInt(s: String) -> Option<Int>      { ... }
+function parseHex(s: String) -> Option<Int>      { ... }
+
+function parseNumber(s: String) -> Option<Int> {
+    return parseInt(s) <|> parseHex(s);
+}
+
+None() <|> Some(42)     // Some(42)
+Some(1) <|> Some(42)    // Some(1)  — first success wins
+None()  <|> None()      // None()
+```
+
+For `Result`, the left error is discarded when the right side succeeds; if both fail, the right error is returned:
+
+```first
+parseIntResult(s) <|> parseHexResult(s)
+// Err from parseIntResult is replaced by Err from parseHexResult if both fail
+```
+
+### `mapErr` — transform the error value
+
+`mapErr(result, f)` applies `f` to the error inside an `Err`, leaving `Ok` unchanged. Use it to convert between error types or add context to error messages:
+
+```first
+function parseAndTag(s: String) -> Result<Int, String> {
+    return mapErr(
+        parseInt(s),
+        function(e: String) -> String { return "parse error: " + e; }
+    );
+}
+
+// Method-style (equivalent):
+parseInt(s).mapErr(function(e: String) -> String { return "parse error: " + e; })
+```
+
+`mapErr` is dual to `<$>`: `<$>` transforms the success value, `mapErr` transforms the failure value.
+
+### `getOrElse` — extract with a default
+
+`getOrElse(opt, default)` returns the value inside `Some`, or `default` if the option is `None`. It converts an `Option<A>` into a plain `A`:
+
+```first
+let x: Int = getOrElse(Some(42), 0);   // 42
+let y: Int = getOrElse(None(), 0);     // 0
+
+// Method-style:
+parseAge(s).getOrElse(18)
+```
+
+Unlike `>>=`, `getOrElse` terminates the chain — it produces a plain value, not a new `Option`. Use it at the end of a chain when you have a sensible default:
+
+```first
+function validatedAge(s: String) -> Int {
+    return parseInt(s) >>= requirePositive >>= requireSmall
+        |> function(opt: Option<Int>) -> Int { return getOrElse(opt, 0); };
+}
+```
+
+### Full operator summary
+
+| Operator / function | Type | Reason for existence |
+|---|---|---|
+| `>>=` | `M<A> → (A → M<B>) → M<B>` | Chain fallible steps; short-circuit on first failure |
+| `>>` | `M<A> → M<B> → M<B>` | Sequence steps when the intermediate value is not needed |
+| `<$>` | `(A → B) → M<A> → M<B>` | Apply a pure (infallible) function inside a container |
+| `<*>` | `M<A→B> → M<A> → M<B>` | Combine two independent computations |
+| `pure` | `A → M<A>` | Lift a plain value into the monad; the identity case |
+| `<|>` | `M<A> → M<A> → M<A>` | Fallback: try the alternative when the primary fails |
+| `mapErr` | `Result<A,E> → (E → F) → Result<A,F>` | Transform the error type without touching success |
+| `getOrElse` | `Option<A> → A → A` | Exit the monad with a default; turns `Option` into a plain value |
+
+---
+
+## 11. Operator precedence and associativity
 
 All four operators are **left-associative**. `a >>= f >>= g` groups as `(a >>= f) >>= g`:
 
@@ -425,7 +530,7 @@ parseInt(s) >>= function(n: Int) -> Option<Int> { return Some(n + 1); }
 
 ---
 
-## 10. Full worked example
+## 12. Full worked example
 
 A command-line tool that reads two numbers and reports their ratio, with full error handling:
 
@@ -475,7 +580,7 @@ The entire validation and computation logic sits in `computeRatio`, which is a p
 
 ---
 
-## 11. Prelude reference
+## 13. Prelude reference
 
 After `import * "Prelude"`, the following are in scope. The compiler resolves the right overload from the first argument's type:
 
@@ -506,14 +611,18 @@ After `import * "Prelude"`, the following are in scope. The compiler resolves th
 
 ---
 
-## 12. Quick-reference
+## 14. Quick-reference
 
-| Operator | Desugaring | When to use |
+| Operator / function | Desugaring | When to use |
 |---|---|---|
 | `>>=` | `bind(m, f)` | Each stage can fail; `f` needs the value from `m` |
 | `>>` | `bind(m, function(_) { return n; })` | Each stage can fail; you don't need the value from `m` |
 | `<$>` | `fmap(f, m)` | Transform the value inside; transformation cannot fail |
 | `<*>` | `apply(mf, ma)` | Combine two independent computations |
+| `pure(x)` | `Some(x)` / `Ok(x)` | Lift a plain value into the monad |
+| `<\|>` | `orElse(a, b)` | Try `b` when `a` fails; both sides same type |
+| `mapErr(r, f)` | — | Transform the error type; `Ok` unchanged |
+| `getOrElse(opt, d)` | — | Exit the monad; returns inner value or `d` |
 
 ---
 
