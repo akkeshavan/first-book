@@ -15,7 +15,8 @@ function safeDivide(a: Int, b: {{ x: Int where x > 0 }}) -> Int {
 // NonNeg: non-negative integer
 type NonNeg = {{ n: Int where n >= 0 }};
 
-function factorial(n: NonNeg) -> Int {
+@[requires(n >= 0)]
+function factorial(n: Int) -> Int {
     return if (n == 0) { 1 } else { n * factorial(n - 1) };
 }
 
