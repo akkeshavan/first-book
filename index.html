@@ -439,63 +439,61 @@ footer a:hover { color: var(--ink); }
 
 <section class="monadic-section">
   <div class="monadic-inner">
-    <div class="section-label">v0.8.0 — What's New</div>
-    <h2>Spec annotations: <code style="font-size:0.85em">@[requires]</code> and <code style="font-size:0.85em">@[ensures]</code></h2>
-    <p style="color:var(--ink-2);max-width:62ch;line-height:1.65">Attach machine-checkable preconditions and postconditions to any pure function or stateful interaction. The compiler's new VCGenerator emits a <code class="monadic-note" style="background:var(--bg-alt)">funcName__spec</code> proof obligation; fill it in with any tactic. Pass <code class="monadic-note" style="background:var(--bg-alt)">--strict-specs</code> to make unverified obligations a hard error — permissive in development, enforced in CI.</p>
+    <div class="section-label">v0.8.1 — What's New</div>
+    <h2>Path-sensitive refinement checks &amp; return-type enforcement</h2>
+    <p style="color:var(--ink-2);max-width:62ch;line-height:1.65">The Z3 call-site checker now threads branch conditions as hypotheses — so <code class="monadic-note" style="background:var(--bg-alt)">factorial(n: Nat)</code> compiles correctly: inside the <em>else</em> of <code class="monadic-note" style="background:var(--bg-alt)">if (n &lt;= 1)</code> the solver knows <code class="monadic-note" style="background:var(--bg-alt)">n &gt; 1</code>, making <code class="monadic-note" style="background:var(--bg-alt)">n - 1 &gt;= 0</code> provable. Works across <code class="monadic-note" style="background:var(--bg-alt)">if/else</code>, <code class="monadic-note" style="background:var(--bg-alt;">&amp;&amp;</code> conditions, and match arm guards. The compiler also now verifies that return expressions satisfy the declared refinement return type — catching wrong implementations at compile time rather than runtime.</p>
     <div class="monadic-split">
       <div class="monadic-pane">
-        <span class="pane-label before">Pure function specs</span>
+        <span class="pane-label before">Path-sensitive call-site checks</span>
         <div class="code-window">
           <div class="code-titlebar">
             <span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span>
-            <span class="code-filename">double.first</span>
+            <span class="code-filename">factorial.first</span>
           </div>
-          <pre class="code-body"><span class="cm">// Compiler emits double__spec as a proof obligation</span>
-<span class="kw">@[requires</span>(n &gt; 0)<span class="kw">]</span>
-<span class="kw">@[ensures</span>(result &gt; 0)<span class="kw">]</span>
-<span class="kw">function</span> <span class="nm">double</span>(n: <span class="ty">Int</span>) -> <span class="ty">Int</span> {
-  <span class="kw">return</span> n * 2;
+          <pre class="code-body"><span class="cm">// Nat = {{ n: Int where n &gt;= 0 }}</span>
+<span class="kw">function</span> <span class="nm">factorial</span>(n: <span class="ty">Nat</span>) -> <span class="ty">Int</span> {
+  <span class="kw">return</span> <span class="kw">if</span> (n &lt;= 1) { 1 } <span class="kw">else</span> {
+    n * factorial(n - 1)
+    <span class="cm">// Z3 knows: n &gt;= 0  AND  n &gt; 1</span>
+    <span class="cm">// therefore: n - 1 &gt;= 0  ✓</span>
+  };
 }
 
-<span class="cm">// Discharge the obligation — any tactic works</span>
-<span class="kw">theorem</span> <span class="nm">double__spec</span>(n: <span class="ty">Int</span>, h: <span class="ty">Eq</span>(n &gt; 0, <span class="kw">true</span>))
-    -> <span class="ty">Eq</span>(double(n) &gt; 0, <span class="kw">true</span>) <span class="kw">by</span> {
-  omega;
-}
+factorial(-3);  <span class="cm">// COMPILE ERROR — -3 ≱ 0</span>
 
-<span class="cm">// result refers to the return value in @[ensures]</span>
-<span class="kw">@[ensures</span>(result == n + 1)<span class="kw">]</span>
-<span class="kw">function</span> <span class="nm">succ</span>(n: <span class="ty">Int</span>) -> <span class="ty">Int</span> {
-  <span class="kw">return</span> n + 1;
+<span class="cm">// Also works with &amp;&amp; and match guards:</span>
+<span class="kw">function</span> <span class="nm">clampedDouble</span>(n: <span class="ty">Int</span>) -> <span class="ty">NonNeg</span> {
+  <span class="kw">return</span> <span class="kw">if</span> (n &gt; 0 &amp;&amp; n &lt; 1000) { n * 2 } <span class="kw">else</span> { 0 };
+  <span class="cm">// then branch: n &gt; 0 AND n &lt; 1000 → n*2 &gt; 0 ✓</span>
 }</pre>
         </div>
       </div>
       <div class="monadic-pane">
-        <span class="pane-label after">State&lt;S&gt; interaction specs</span>
+        <span class="pane-label after">Return-type refinement enforcement</span>
         <div class="code-window">
           <div class="code-titlebar">
             <span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span>
-            <span class="code-filename">counter.first</span>
+            <span class="code-filename">abs.first</span>
           </div>
-          <pre class="code-body"><span class="cm">// old_state = pre-state, state = post-state</span>
-<span class="kw">@[requires</span>(old_state.count &gt;= 0)<span class="kw">]</span>
-<span class="kw">@[ensures</span>(state.count == old_state.count + 1)<span class="kw">]</span>
-<span class="kw">interaction</span>&lt;<span class="ty">State</span>&lt;<span class="ty">Counter</span>&gt;&gt; <span class="nm">increment</span>() -> <span class="ty">Unit</span> {
-  <span class="kw">let</span> s = get();
-  put(Counter { count: s.count + 1 });
+          <pre class="code-body"><span class="kw">type</span> <span class="ty">NonNeg</span> = {{ n: <span class="ty">Int</span> <span class="kw">where</span> n &gt;= 0 }};
+<span class="kw">type</span> <span class="ty">Positive</span> = {{ n: <span class="ty">Int</span> <span class="kw">where</span> n &gt; 0 }};
+
+<span class="cm">// ✗ Caught at compile time — body can return -1</span>
+<span class="kw">function</span> <span class="nm">badAbs</span>(n: <span class="ty">Int</span>) -> <span class="ty">NonNeg</span> {
+  <span class="kw">return</span> n;  <span class="cm">// ERROR: -1 does not satisfy (n &gt;= 0)</span>
 }
 
-<span class="cm">// Hoare triple discharged as a theorem</span>
-<span class="kw">theorem</span> <span class="nm">increment__spec</span>(
-  old_state: <span class="ty">Counter</span>, state: <span class="ty">Counter</span>,
-  h_pre: <span class="ty">Eq</span>(old_state.count &gt;= 0, <span class="kw">true</span>),
-  h_post: <span class="ty">Eq</span>(state.count, old_state.count + 1)
-) -> <span class="ty">Eq</span>(state.count, old_state.count + 1) <span class="kw">by</span> {
-  exact h_post;
+<span class="cm">// ✓ Z3 verifies if-expression is always &gt;= 0</span>
+<span class="kw">function</span> <span class="nm">abs_val</span>(n: <span class="ty">Int</span>) -> <span class="ty">NonNeg</span> {
+  <span class="kw">return</span> <span class="kw">if</span> (n &lt; 0) { 0 - n } <span class="kw">else</span> { n };
+}
+
+<span class="cm">// ✗ Parameter refinement used as hypothesis</span>
+<span class="kw">function</span> <span class="nm">badDouble</span>(n: {{ x: <span class="ty">Int</span> <span class="kw">where</span> x &gt; 0 }}) -> <span class="ty">Positive</span> {
+  <span class="kw">return</span> n - 1;  <span class="cm">// ERROR: 0 does not satisfy (n &gt; 0)</span>
 }</pre>
         </div>
-        <p class="monadic-note">The <code>--strict-specs</code> flag makes any sorry-bodied <code>__spec</code> theorem a hard error — use in CI to enforce that all contracts are proved. See <a href="book.html#chapter-30-requires-ensures" style="color:var(--accent)">Chapter 30</a> and <a href="book.html#chapter-31-state-interaction-specs" style="color:var(--accent)">Chapter 31</a>.</p>
-        <p class="monadic-note" style="margin-top:0.75rem">LCF-style kernel (v0.7.6) and effect rows (v0.7.5) are unchanged — all prior code continues to compile.</p>
+        <p class="monadic-note">Spec annotations (<code>@[requires]</code> / <code>@[ensures]</code>) from v0.8.0 are unchanged — all prior code continues to compile. See <a href="book.html#chapter-13-refinement-types" style="color:var(--accent)">Chapter 13</a> for refinement types.</p>
       </div>
     </div>
   </div>
